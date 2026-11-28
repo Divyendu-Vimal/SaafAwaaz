@@ -1,0 +1,22 @@
+# Saaf Awaaz — one-command run.
+#
+#   docker compose up --build
+#   then open http://localhost:3000
+#
+# Works with NO .env file and NO keys (Free mode).
+# To enable Enhanced mode, create a .env with OPENAI_API_KEY / ELEVENLABS_API_KEY.
+# We intentionally do NOT use env_file so the app starts cleanly without one.
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      # Optional keys. Default to empty when the var (or .env) is absent.
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - ELEVENLABS_API_KEY=${ELEVENLABS_API_KEY:-}
+    restart: unless-stopped

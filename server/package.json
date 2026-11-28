@@ -1,0 +1,22 @@
+{
+  "name": "saaf-awaaz-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Express backend for Saaf Awaaz — serves the frontend and key-guarded API.",
+  "type": "commonjs",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "dev": "tsc -p tsconfig.json --watch"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "multer": "^1.4.5-lts.1"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/multer": "^1.4.11",
+    "@types/node": "^20.11.30",
+    "typescript": "^5.4.3"
+  }
+}
