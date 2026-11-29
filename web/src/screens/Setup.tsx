@@ -25,12 +25,12 @@ function StepDots({ active }: { active: number }) {
         return (
           <div key={l} className="flex items-center gap-2">
             <div
-              className={`chip ${on ? "bg-brand text-white" : "bg-white text-muted border border-slate-200"}`}
+              className={`chip ${on ? "bg-brand text-white" : "bg-surface text-muted border border-line"}`}
             >
-              <span className={`h-2 w-2 rounded-full ${on ? "bg-white" : "bg-slate-300"}`} />
+              <span className={`h-2 w-2 rounded-full ${on ? "bg-white" : "bg-muted/40"}`} />
               {l}
             </div>
-            {i < labels.length - 1 && <div className={`h-0.5 w-4 rounded ${n < active ? "bg-brand" : "bg-slate-200"}`} />}
+            {i < labels.length - 1 && <div className={`h-0.5 w-4 rounded ${n < active ? "bg-brand" : "bg-line"}`} />}
           </div>
         );
       })}
@@ -142,7 +142,7 @@ export function Setup() {
         <div className="space-y-5 animate-fadeInUp">
           <div className="card p-6 text-center space-y-2">
             <div className="sub">Aapka naam</div>
-            <div className="text-2xl font-bold text-brand">{name || "—"}</div>
+            <div className="text-2xl font-bold text-brandText">{name || "—"}</div>
             <div className="sub">Sahi hai? Haan ya Nahi.</div>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -203,7 +203,7 @@ export function Setup() {
         <div className="space-y-5 animate-fadeInUp">
           <div className="card p-6 text-center space-y-2">
             <div className="sub">Chuni gayi bhasha</div>
-            <div className="text-2xl font-bold text-brand">{langLabel(lang)}</div>
+            <div className="text-2xl font-bold text-brandText">{langLabel(lang)}</div>
             <div className="sub">Sahi hai? Haan ya Nahi.</div>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -321,13 +321,13 @@ function TrainStep({
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <Title hi="Thoda abhyaas" en="Repeat each phrase so we learn your voice." />
-        <span className="chip bg-brand/10 text-brand shrink-0">
+        <span className="chip bg-brand/10 text-brandText shrink-0">
           {idx + 1} / {TRAINING_PHRASES.length}
         </span>
       </div>
 
       {/* progress bar */}
-      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+      <div className="h-2 w-full overflow-hidden rounded-full bg-line">
         <div
           className="h-full rounded-full bg-gradient-to-r from-brand to-brand2 transition-all duration-500"
           style={{ width: `${progress}%` }}
@@ -338,7 +338,7 @@ function TrainStep({
         <div className="sub mb-2">Yeh boliye</div>
         <div className="text-2xl font-bold leading-snug">“{phrase}”</div>
         <button
-          className="sub underline underline-offset-2 mt-3 hover:text-brand transition"
+          className="sub underline underline-offset-2 mt-3 hover:text-brandText transition"
           onClick={() => speak(phrase, lang)}
         >
           🔊 Dobara suniye

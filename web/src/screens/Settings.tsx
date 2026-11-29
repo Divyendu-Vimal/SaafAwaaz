@@ -20,15 +20,15 @@ export function Settings() {
       <div className="card p-5 space-y-2">
         <div className="flex items-center justify-between">
           <div className="text-lg font-bold">Mode</div>
-          <span className={`chip ${status.mode === "enhanced" ? "bg-good/15 text-good" : "bg-brand/10 text-brand"}`}>
+          <span className={`chip ${status.mode === "enhanced" ? "bg-good/15 text-goodText" : "bg-brand/10 text-brandText"}`}>
             {status.mode === "enhanced" ? "✨ Enhanced" : "🆓 Free"}
           </span>
         </div>
         <Row label="OpenAI">
-          {status.openai ? <span className="text-good">key set ✓</span> : <span className="text-warn">not set</span>}
+          {status.openai ? <span className="text-goodText">key set ✓</span> : <span className="text-warnText">not set</span>}
         </Row>
         <Row label="ElevenLabs">
-          {status.elevenlabs ? <span className="text-good">key set ✓</span> : <span className="text-warn">not set</span>}
+          {status.elevenlabs ? <span className="text-goodText">key set ✓</span> : <span className="text-warnText">not set</span>}
         </Row>
         {status.mode === "free" && (
           <Notice kind="info">
@@ -47,7 +47,7 @@ export function Settings() {
         </Row>
         <Row label="Seekhe phrases">{profile?.phrases.length ?? 0}</Row>
         <Row label="Cloned voice">
-          {profile?.voiceId ? <span className="text-good">ready ✓</span> : "nahi (Free)"}
+          {profile?.voiceId ? <span className="text-goodText">ready ✓</span> : "nahi (Free)"}
         </Row>
         <button
           className="btn-ghost w-full mt-3"
@@ -64,9 +64,9 @@ export function Settings() {
       <div className="card p-5 space-y-2">
         <div className="text-lg font-bold">Keys kaise jodein? / How to add keys</div>
         <ol className="list-decimal pl-5 text-base space-y-1.5">
-          <li>Repo root mein <code className="rounded bg-slate-100 px-1.5 py-0.5 text-sm">.env</code> banayein (<code className="rounded bg-slate-100 px-1.5 py-0.5 text-sm">.env.example</code> copy karke).</li>
-          <li><code className="rounded bg-slate-100 px-1.5 py-0.5 text-sm">OPENAI_API_KEY</code> aur/ya <code className="rounded bg-slate-100 px-1.5 py-0.5 text-sm">ELEVENLABS_API_KEY</code> bharein.</li>
-          <li><code className="rounded bg-slate-100 px-1.5 py-0.5 text-sm">docker compose up --build</code> dobara chalayein.</li>
+          <li>Repo root mein <code className="rounded bg-surface2 px-1.5 py-0.5 text-sm">.env</code> banayein (<code className="rounded bg-surface2 px-1.5 py-0.5 text-sm">.env.example</code> copy karke).</li>
+          <li><code className="rounded bg-surface2 px-1.5 py-0.5 text-sm">OPENAI_API_KEY</code> aur/ya <code className="rounded bg-surface2 px-1.5 py-0.5 text-sm">ELEVENLABS_API_KEY</code> bharein.</li>
+          <li><code className="rounded bg-surface2 px-1.5 py-0.5 text-sm">docker compose up --build</code> dobara chalayein.</li>
         </ol>
         <p className="sub">🔒 Keys sirf server par rehti hain — browser mein kabhi nahi bheji jaati.</p>
       </div>

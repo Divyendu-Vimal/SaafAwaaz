@@ -85,7 +85,7 @@ export function Home() {
                 {c.emoji}
               </span>
               <span className="text-lg font-semibold">{c.name}</span>
-              <span className="chip bg-brand/10 text-brand">📞 Call</span>
+              <span className="chip bg-brand/10 text-brandText">📞 Call</span>
             </button>
           ))}
         </div>

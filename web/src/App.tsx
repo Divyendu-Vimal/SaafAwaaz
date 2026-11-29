@@ -1,5 +1,5 @@
 import { useStore } from "./store";
-import { ModeBadge, WaveMark } from "./components/Shared";
+import { ModeBadge, WaveMark, ThemeToggle } from "./components/Shared";
 import { Setup } from "./screens/Setup";
 import { Home } from "./screens/Home";
 import { Call } from "./screens/Call";
@@ -28,7 +28,10 @@ export function App() {
               <span className="block text-xs font-medium tracking-wide opacity-85">Saaf Awaaz</span>
             </span>
           </button>
-          <ModeBadge status={status} />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <ModeBadge status={status} />
+          </div>
         </div>
       </header>
 

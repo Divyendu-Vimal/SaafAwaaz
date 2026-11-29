@@ -2,8 +2,33 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ---- Theme tokens (RGB triplets so Tailwind alpha modifiers work) ---- */
 :root {
   color-scheme: light;
+  --ink: 15 23 42;
+  --muted: 100 116 139;
+  --surface: 255 255 255;
+  --surface2: 241 245 249;
+  --line: 226 232 240;
+  --brand-text: 67 56 202;
+  --accent-text: 15 118 110;
+  --good-text: 4 120 87;
+  --warn-text: 180 83 9;
+  --bad-text: 185 28 28;
+}
+
+.dark {
+  color-scheme: dark;
+  --ink: 236 240 253;
+  --muted: 148 163 184;
+  --surface: 30 34 53;
+  --surface2: 42 47 71;
+  --line: 51 57 85;
+  --brand-text: 165 180 252;
+  --accent-text: 94 234 212;
+  --good-text: 110 231 183;
+  --warn-text: 251 191 36;
+  --bad-text: 252 165 165;
 }
 
 html,
@@ -15,7 +40,7 @@ body,
 body {
   margin: 0;
   font-family: "Segoe UI", system-ui, -apple-system, "Noto Sans", "Noto Sans Devanagari", sans-serif;
-  color: #0f172a;
+  color: rgb(var(--ink));
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   /* Calm, warm canvas with a soft indigo glow at the top. */
@@ -24,10 +49,19 @@ body {
     radial-gradient(50rem 30rem at 110% 10%, rgba(13, 148, 136, 0.10), transparent 55%),
     linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
   background-attachment: fixed;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.dark body {
+  background:
+    radial-gradient(60rem 36rem at 50% -10%, rgba(99, 102, 241, 0.22), transparent 60%),
+    radial-gradient(50rem 30rem at 110% 10%, rgba(13, 148, 136, 0.14), transparent 55%),
+    linear-gradient(180deg, #0b0f1e 0%, #11152a 100%);
+  background-attachment: fixed;
 }
 
 ::selection {
-  background: rgba(79, 70, 229, 0.18);
+  background: rgba(99, 102, 241, 0.28);
 }
 
 @layer components {
@@ -35,37 +69,37 @@ body {
   .btn {
     @apply inline-flex items-center justify-center gap-2 min-h-touch rounded-2xl px-6 py-4 text-lg font-semibold;
     @apply transition-all duration-150 active:scale-[0.97] select-none;
-    @apply focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/35;
+    @apply focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/40;
   }
   .btn-primary {
     @apply btn text-white shadow-btn;
     background-image: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%);
   }
   .btn-primary:hover {
-    filter: brightness(1.05);
-    box-shadow: 0 10px 26px rgba(79, 70, 229, 0.38);
+    filter: brightness(1.06);
+    box-shadow: 0 10px 26px rgba(79, 70, 229, 0.4);
   }
   .btn-ghost {
-    @apply btn bg-white text-ink border-2 border-slate-200 shadow-soft hover:border-brand hover:text-brand;
+    @apply btn bg-surface text-ink border-2 border-line shadow-soft hover:border-brand hover:text-brandText;
   }
   .btn-danger {
     @apply btn text-white shadow-soft;
     background-image: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
   }
   .btn-danger:hover {
-    filter: brightness(1.04);
+    filter: brightness(1.06);
   }
   .btn-good {
     @apply btn text-white shadow-soft;
     background-image: linear-gradient(135deg, #10b981 0%, #059669 100%);
   }
   .btn-good:hover {
-    filter: brightness(1.04);
+    filter: brightness(1.06);
   }
 
   /* ---- Surfaces ---- */
   .card {
-    @apply rounded-3xl bg-white/90 border border-slate-200/80 shadow-card backdrop-blur-sm;
+    @apply rounded-3xl bg-surface/90 border border-line shadow-card backdrop-blur-sm;
   }
   .chip {
     @apply inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold;
@@ -76,16 +110,16 @@ body {
   }
 
   .input {
-    @apply rounded-2xl border-2 border-slate-200 bg-white px-4 py-3.5 text-lg;
-    @apply focus:outline-none focus:border-brand focus-visible:ring-4 focus-visible:ring-brand/20;
+    @apply rounded-2xl border-2 border-line bg-surface text-ink px-4 py-3.5 text-lg;
+    @apply focus:outline-none focus:border-brand focus-visible:ring-4 focus-visible:ring-brand/25;
   }
 }
 
 /* Mic pulse ring for the active listening state. */
 @keyframes micpulse {
-  0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.45); }
-  70% { box-shadow: 0 0 0 22px rgba(79, 70, 229, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.5); }
+  70% { box-shadow: 0 0 0 22px rgba(99, 102, 241, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
 }
 .mic-live {
   animation: micpulse 1.5s infinite;

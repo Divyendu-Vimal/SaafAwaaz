@@ -9,6 +9,20 @@
       name="description"
       content="Saaf Awaaz helps people with hard-to-understand speech speak clearly on phone calls."
     />
+    <script>
+      // Apply the saved (or OS) theme before paint to avoid a flash.
+      (function () {
+        try {
+          var t = localStorage.getItem("saaf.theme");
+          if (t !== "light" && t !== "dark") {
+            t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+          }
+          document.documentElement.classList.toggle("dark", t === "dark");
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute("content", t === "dark" ? "#0b0f1e" : "#4f46e5");
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

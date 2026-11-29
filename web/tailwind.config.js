@@ -1,6 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
+  darkMode: "class",
   theme: {
     extend: {
       fontSize: {
@@ -14,8 +15,18 @@ export default {
         "3xl": ["46px", "1.1"],
       },
       colors: {
-        ink: "#0f172a",
-        muted: "#64748b",
+        // Semantic, theme-aware tokens (flip via CSS vars under .dark).
+        ink: "rgb(var(--ink) / <alpha-value>)",
+        muted: "rgb(var(--muted) / <alpha-value>)",
+        surface: "rgb(var(--surface) / <alpha-value>)",
+        surface2: "rgb(var(--surface2) / <alpha-value>)",
+        line: "rgb(var(--line) / <alpha-value>)",
+        brandText: "rgb(var(--brand-text) / <alpha-value>)",
+        accentText: "rgb(var(--accent-text) / <alpha-value>)",
+        goodText: "rgb(var(--good-text) / <alpha-value>)",
+        warnText: "rgb(var(--warn-text) / <alpha-value>)",
+        badText: "rgb(var(--bad-text) / <alpha-value>)",
+        // Fixed brand hues (used for fills, gradients, rings on both themes).
         brand: "#4f46e5",
         brandDark: "#4338ca",
         brand2: "#2563eb",
@@ -23,8 +34,6 @@ export default {
         good: "#059669",
         warn: "#d97706",
         bad: "#dc2626",
-        surface: "#ffffff",
-        canvas: "#eef2ff",
       },
       minHeight: {
         touch: "64px",

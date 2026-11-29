@@ -1,4 +1,26 @@
+import { useState } from "react";
 import type { AppStatus } from "../lib/types";
+import { getTheme, setTheme, type Theme } from "../lib/theme";
+
+// ---- Light/dark toggle (header) ----
+export function ThemeToggle() {
+  const [theme, setT] = useState<Theme>(() => getTheme());
+  function toggle() {
+    const next: Theme = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    setT(next);
+  }
+  return (
+    <button
+      onClick={toggle}
+      aria-label={theme === "dark" ? "Light mode" : "Dark mode"}
+      title={theme === "dark" ? "Light mode" : "Dark mode"}
+      className="grid h-10 w-10 place-items-center rounded-full bg-white/15 ring-1 ring-white/25 text-lg transition hover:bg-white/25 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/40"
+    >
+      {theme === "dark" ? "☀️" : "🌙"}
+    </button>
+  );
+}
 
 // ---- Brand sound-wave mark (used in the header) ----
 export function WaveMark({ className = "" }: { className?: string }) {
@@ -79,7 +101,7 @@ export function Waveform({ level, active }: { level: number; active: boolean }) 
           <div
             key={i}
             className={`w-2.5 rounded-full ${
-              active ? "bg-gradient-to-t from-brand to-brand2" : "bg-slate-300"
+              active ? "bg-gradient-to-t from-brand to-brand2" : "bg-line"
             }`}
             style={{ height: `${h}px`, transition: "height 90ms ease-out" }}
           />
@@ -101,9 +123,9 @@ export function Title({ hi, en, center }: { hi: string; en?: string; center?: bo
 
 export function Notice({ kind, children }: { kind: "info" | "warn" | "bad"; children: React.ReactNode }) {
   const map = {
-    info: { cls: "bg-blue-50/80 text-brandDark border-blue-200", icon: "ℹ️" },
-    warn: { cls: "bg-amber-50/80 text-warn border-amber-200", icon: "⚠️" },
-    bad: { cls: "bg-red-50/80 text-bad border-red-200", icon: "⛔" },
+    info: { cls: "bg-brand/10 text-brandText border-brand/25", icon: "ℹ️" },
+    warn: { cls: "bg-warn/10 text-warnText border-warn/30", icon: "⚠️" },
+    bad: { cls: "bg-bad/10 text-badText border-bad/30", icon: "⛔" },
   } as const;
   const { cls, icon } = map[kind];
   return (

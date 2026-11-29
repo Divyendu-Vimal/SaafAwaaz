@@ -30,7 +30,7 @@ export function History() {
               </div>
               <div className="text-base mt-2 leading-relaxed">{c.summary}</div>
               <div className="mt-2">
-                <span className="chip bg-slate-100 text-muted">{c.turns} baar bole</span>
+                <span className="chip bg-surface2 text-muted">{c.turns} baar bole</span>
               </div>
             </div>
           ))}

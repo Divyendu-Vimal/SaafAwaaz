@@ -372,7 +372,7 @@ export function Call() {
     quickReplies: { text: "Chuniye", tone: "bg-warn" },
     speaking: { text: "Caller ko bata raha hoon", tone: "bg-accent live-dot" },
     callerTurn: { text: "Caller bol rahe hain", tone: "bg-accent live-dot" },
-    ended: { text: "Khatam", tone: "bg-slate-400" },
+    ended: { text: "Khatam", tone: "bg-muted" },
   };
   const st = statusMap[phase];
 
@@ -404,7 +404,7 @@ export function Call() {
         {/* Caller panel */}
         <div className="card p-4">
           <div className="flex items-center gap-2 mb-2">
-            <span className="chip bg-accent/10 text-accent">🎧 Caller</span>
+            <span className="chip bg-accent/10 text-accentText">🎧 Caller</span>
             <span className="sub">{callerName}</span>
           </div>
           <div className="text-lg min-h-[2.25rem] leading-snug">
@@ -413,7 +413,7 @@ export function Call() {
               : callerCaption || sysLatest?.text || <span className="text-muted">—</span>}
           </div>
           {callerWait && (
-            <div className="mt-2 rounded-xl bg-slate-100 px-3 py-2 text-sm italic text-muted">
+            <div className="mt-2 rounded-xl bg-surface2 px-3 py-2 text-sm italic text-muted">
               💬 {callerWait}
             </div>
           )}
@@ -427,16 +427,16 @@ export function Call() {
         </div>
 
         {/* You panel */}
-        <div className="rounded-3xl border border-brand/25 bg-gradient-to-br from-indigo-50 to-blue-50 p-4 shadow-soft">
+        <div className="rounded-3xl border border-brand/25 bg-gradient-to-br from-indigo-50 to-blue-50 dark:from-brand/20 dark:to-brand2/10 p-4 shadow-soft">
           <div className="flex items-center gap-2 mb-2">
-            <span className="chip bg-brand/15 text-brand">🗣️ You</span>
+            <span className="chip bg-brand/15 text-brandText">🗣️ You</span>
             <span className="sub">{profile!.name}</span>
           </div>
           <div className="text-xl font-semibold min-h-[2.25rem] leading-snug">
             {phase === "listening" ? (
               interim || <span className="text-muted font-normal italic">…boliye</span>
             ) : youLatest ? (
-              <span>{youLatest.text} <span className="text-good">✓</span></span>
+              <span>{youLatest.text} <span className="text-goodText">✓</span></span>
             ) : (
               <span className="text-muted">—</span>
             )}
@@ -545,8 +545,8 @@ export function Call() {
                     mine
                       ? "bg-brand text-white rounded-br-md"
                       : l.who === "caller"
-                      ? "bg-white border border-slate-200 rounded-bl-md"
-                      : "bg-slate-100 text-muted text-sm"
+                      ? "bg-surface2 border border-line rounded-bl-md"
+                      : "bg-surface2 text-muted text-sm"
                   }`}
                 >
                   <div className={`text-xs font-semibold mb-0.5 ${mine ? "text-white/80" : "text-muted"}`}>
@@ -577,7 +577,7 @@ function TypeReply({ onSend }: { onSend: (t: string) => void }) {
       }}
     >
       <input
-        className="flex-1 rounded-xl border-2 border-slate-300 px-4 py-3 text-lg"
+        className="input flex-1"
         value={v}
         onChange={(e) => setV(e.target.value)}
         placeholder="Yahan likhein…"

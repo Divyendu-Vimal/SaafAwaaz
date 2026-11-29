@@ -72,16 +72,16 @@ export function VoiceButton({
       )}
 
       {interim && (
-        <p className="rounded-2xl bg-brand/5 border border-brand/15 px-4 py-3 text-lg text-brandDark italic">
+        <p className="rounded-2xl bg-brand/10 border border-brand/20 px-4 py-3 text-lg text-brandText italic">
           “{interim}”
         </p>
       )}
       {err && (
-        <p className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-base text-bad">{err}</p>
+        <p className="rounded-2xl bg-bad/10 border border-bad/30 px-4 py-3 text-base text-badText">{err}</p>
       )}
 
       <button
-        className="sub underline underline-offset-2 hover:text-brand transition"
+        className="sub underline underline-offset-2 hover:text-brandText transition"
         onClick={() => setShowType((v) => !v)}
       >
         {showType ? "⬅ Awaaz se boliye / Use voice" : "⌨️ Type karein / Type instead"}
