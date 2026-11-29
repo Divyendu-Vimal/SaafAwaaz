@@ -11,6 +11,7 @@ export interface TurnInput {
   audio: Blob | null; // optional recording (Enhanced transcribe)
   profile: Profile;
   status: AppStatus;
+  recogniserConfidence?: number; // browser recogniser's own 0..1 confidence
 }
 
 export interface TurnOutput extends CleanResult {
@@ -54,6 +55,13 @@ export async function cleanTurn(input: TurnInput): Promise<TurnOutput> {
     result = ruleClean(transcript, profile.phrases);
   }
 
+  // When we relied on rule-based cleanup, fold in the browser recogniser's own
+  // confidence (Chrome provides it): a shaky recognition should not be trusted
+  // just because the text was non-empty.
+  if (!usedEnhancedClean && typeof input.recogniserConfidence === "number" && input.recogniserConfidence > 0) {
+    result = { ...result, confidence: Math.min(result.confidence, input.recogniserConfidence) };
+  }
+
   return { ...result, usedEnhancedTranscribe, usedEnhancedClean, fellBack };
 }
 
@@ -93,13 +101,27 @@ function playUrl(url: string): Promise<void> {
 // token that must be read back to the user before speaking to the caller.
 export function needsReadback(text: string): boolean {
   const t = text.toLowerCase();
-  if (/\d/.test(t)) return true; // any digit
-  // Spelled-out Hindi/English number & time words.
-  const words = [
-    "baje", "rupay", "rupaye", "paise", "otp", "pin", "account", "number",
-    "ek", "do", "teen", "char", "paanch", "chhe", "saat", "aath", "nau", "das",
-    "subah", "shaam", "dopahar", "raat", "kal", "aaj", "parso",
-    "one", "two", "three", "four", "five", "rupees", "oclock", "am", "pm",
+  if (/\d/.test(t)) return true; // any Roman digit
+  if (/[०-९]/.test(t)) return true; // Devanagari digit ०-९
+
+  // Tokenise (works for both scripts — Devanagari words are space-separated).
+  const tokens = t
+    .replace(/[.,!?;:"'`()\[\]]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+  const set = new Set(tokens);
+
+  // Words that genuinely signal sensitive info. Deliberately NOT included:
+  // "do", "ek", "am", "number", "account" — they are too common and fired a
+  // confirmation on almost every sentence (account/number only matter next to a
+  // digit, which is already caught above).
+  const KEEP = [
+    "baje", "बजे",
+    "rupay", "rupaye", "rupees", "रुपये", "रुपए", "paise", "पैसे",
+    "otp", "ओटीपी", "pin",
+    "subah", "सुबह", "shaam", "शाम", "dopahar", "raat", "kal", "कल", "aaj", "आज", "parso",
+    "teen", "char", "chaar", "paanch", "panch", "chhe", "saat", "aath", "nau", "das",
+    "three", "four", "five", "oclock", "pm",
   ];
-  return words.some((w) => new RegExp(`\\b${w}\\b`).test(t));
+  return KEEP.some((w) => set.has(w));
 }

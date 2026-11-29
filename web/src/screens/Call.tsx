@@ -38,6 +38,8 @@ export function Call() {
   const [level, setLevel] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [callerCaption, setCallerCaption] = useState("");
+  // On-screen "caller is waiting" nudge, shown in the caller panel.
+  const [callerWait, setCallerWait] = useState<string | null>(null);
   const [summary, setSummary] = useState("");
 
   // Low-confidence correction state.
@@ -50,6 +52,8 @@ export function Call() {
   const raf = useRef<number | null>(null);
   const waitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const noiseSince = useRef<number | null>(null);
+  const noiseWarned = useRef(false); // spoken-noise-warning fired this turn?
+  const micOpen = useRef(false); // is a capture mic currently live?
   const linesRef = useRef<CallLine[]>([]);
   const interimRef = useRef("");
 
@@ -73,17 +77,27 @@ export function Call() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ---- "Caller waiting" nudge: >4s while user is busy ----
-  function armCallerWait() {
+  // ---- "Caller waiting" nudge: >4s while the user is busy ----
+  // While the user is still speaking ("listening") we must NOT play audio: on
+  // some devices the speaker bleeds into the mic and pollutes the transcript.
+  // So during listening we only show an on-screen caption in the caller panel.
+  // We actually speak the nudge (with the NEUTRAL voice, per spec — not the
+  // cloned user voice) only during confirm/processing phases, and only when the
+  // mic is not open.
+  const NUDGE = "Ek moment, woh bol rahe hain.";
+  function armCallerWait(mode: "listening" | "confirm") {
     clearCallerWait();
     waitTimer.current = setTimeout(() => {
-      speakToCaller("Ek moment, woh bol rahe hain.", profile!, status);
-      setNotice("Caller ko bataya: “Ek moment, woh bol rahe hain.”");
+      setCallerWait(NUDGE);
+      if (mode === "confirm" && !micOpen.current) {
+        speak(NUDGE, lang); // neutral voice, mic is closed — safe to play
+      }
     }, 4000);
   }
   function clearCallerWait() {
     if (waitTimer.current) clearTimeout(waitTimer.current);
     waitTimer.current = null;
+    setCallerWait(null);
   }
 
   function cleanupTurn() {
@@ -103,7 +117,10 @@ export function Call() {
       // Background-noise detection: loud, but nothing recognised yet.
       if (lv > 0.5 && !interimRef.current) {
         if (!noiseSince.current) noiseSince.current = Date.now();
-        else if (Date.now() - noiseSince.current > 1800 && !notice) {
+        // Use a ref, not the `notice` state (which is stale in this rAF
+        // closure), so the warning is spoken at most once per turn.
+        else if (Date.now() - noiseSince.current > 1800 && !noiseWarned.current) {
+          noiseWarned.current = true;
           setNotice("Bahut shor hai, phone muh ke paas laiye.");
           speak("Bahut shor hai, phone muh ke paas laiye.", lang);
         }
@@ -118,9 +135,12 @@ export function Call() {
     setNotice(null);
     setInterim("");
     interimRef.current = "";
+    noiseSince.current = null;
+    noiseWarned.current = false;
     setGuess(null);
     setPhase("listening");
-    armCallerWait();
+    micOpen.current = true;
+    armCallerWait("listening");
     const h = startCapture(lang, {
       onInterim: (t) => {
         interimRef.current = t;
@@ -131,6 +151,7 @@ export function Call() {
     capture.current = h;
     raf.current = requestAnimationFrame(animate);
     h.done.then(async (res) => {
+      micOpen.current = false;
       if (raf.current) cancelAnimationFrame(raf.current);
       setLevel(0);
       clearCallerWait();
@@ -152,7 +173,13 @@ export function Call() {
       }
       setInterim("");
       setPhase("processing");
-      const out = await cleanTurn({ rawTranscript: res.text, audio: res.audio, profile: profile!, status });
+      const out = await cleanTurn({
+        rawTranscript: res.text,
+        audio: res.audio,
+        profile: profile!,
+        status,
+        recogniserConfidence: res.confidence,
+      });
       if (out.fellBack) setNotice("AI uplabdh nahi — free mode istemaal kiya.");
       handleCleaned(out.cleaned, out.alternative, out.confidence);
     });
@@ -170,7 +197,7 @@ export function Call() {
       if (needsReadback(cleaned)) {
         setPending(cleaned);
         setPhase("confirmNumber");
-        armCallerWait();
+        armCallerWait("confirm");
         speak(`Aapne kaha: ${cleaned}. Sahi hai?`, lang);
       } else {
         deliver(cleaned);
@@ -179,7 +206,7 @@ export function Call() {
       // Low confidence — ask the user to pick.
       setGuess({ a: cleaned, b: alternative || cleaned });
       setPhase("confirmLow");
-      armCallerWait();
+      armCallerWait("confirm");
       speak("Kya aapne yeh kaha?", lang);
     }
   }
@@ -246,8 +273,11 @@ export function Call() {
 
   // Listen for a short yes/no or choice during a confirm phase.
   function confirmByVoice(kind: "number" | "low") {
+    micOpen.current = true;
+    clearCallerWait(); // don't play the nudge into an open mic
     const h = startCapture(lang, { onInterim: () => {}, record: false });
     h.done.then((res) => {
+      micOpen.current = false;
       if (kind === "number") onConfirmNumber(isYes(res.text));
       else {
         const c = parseChoice(res.text);
@@ -260,8 +290,11 @@ export function Call() {
   function startCallerTurn() {
     setCallerCaption("");
     setPhase("callerTurn");
+    micOpen.current = true;
+    clearCallerWait();
     const h = startCapture(lang, { onInterim: setCallerCaption, record: status.openai });
     h.done.then(async (res) => {
+      micOpen.current = false;
       let text = res.text;
       if (status.openai && res.audio && !text) {
         text = (await enhancedTranscribe(res.audio, lang === "en" ? "en" : "hi")) || "";
@@ -345,6 +378,9 @@ export function Call() {
           <div className="text-lg min-h-[2rem]">
             {phase === "callerTurn" ? callerCaption || "…sun raha hoon" : callerCaption || sysLatest?.text}
           </div>
+          {callerWait && (
+            <div className="sub italic mt-1 text-slate-500">💬 {callerWait}</div>
+          )}
           <button
             className="btn-ghost w-full mt-3"
             disabled={phase === "listening" || phase === "callerTurn"}

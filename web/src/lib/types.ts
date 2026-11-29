@@ -13,6 +13,7 @@ export interface Contact {
   id: string;
   name: string; // display name, e.g. "Clinic"
   emoji: string;
+  aliases?: string[]; // spoken variants (incl. Devanagari) to match against
 }
 
 export interface CallSummary {

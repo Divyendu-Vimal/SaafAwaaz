@@ -163,6 +163,7 @@ export function Setup() {
       {step === "train" && (
         <TrainStep
           lang={lang}
+          userName={name}
           recordClone={status.elevenlabs}
           onSample={(b) => samples.current.push(b)}
           onDone={afterTraining}
@@ -188,11 +189,13 @@ function langLabel(l: Lang): string {
 
 function TrainStep({
   lang,
+  userName,
   recordClone,
   onSample,
   onDone,
 }: {
   lang: Lang;
+  userName: string;
   recordClone: boolean;
   onSample: (b: Blob) => void;
   onDone: (phrases: ProfilePhrase[]) => void;
@@ -205,7 +208,12 @@ function TrainStep({
   const capture = useRef<ReturnType<typeof startCapture> | null>(null);
   const raf = useRef<number | null>(null);
 
-  const phrase = TRAINING_PHRASES[idx];
+  // Personalise the sample phrases: the template says "Ramesh"; use the user's
+  // actual name so training matches what they will really say on a call.
+  const phrases = TRAINING_PHRASES.map((p) =>
+    userName ? p.replace(/Ramesh/g, userName) : p
+  );
+  const phrase = phrases[idx];
 
   // Speak the phrase when it appears.
   useEffect(() => {

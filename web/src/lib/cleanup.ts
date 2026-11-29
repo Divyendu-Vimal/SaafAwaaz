@@ -39,6 +39,91 @@ export function normalise(s: string): string {
     .trim();
 }
 
+// ---- Devanagari -> Roman transliteration ----
+// A small, best-effort character map "good enough for common words", so that
+// Devanagari speech (from the hi-IN recogniser) can be matched against our
+// Roman keyword lists. It is deliberately Hinglish-flavoured (single vowels,
+// word-final schwa dropped) rather than a strict IAST scheme.
+
+const DEVA_VOWELS: Record<string, string> = {
+  "अ": "a", "आ": "aa", "इ": "i", "ई": "i", "उ": "u", "ऊ": "u", "ऋ": "ri",
+  "ए": "e", "ऐ": "ai", "ओ": "o", "औ": "au", "ऑ": "o", "ऍ": "e", "ऒ": "o",
+};
+const DEVA_MATRAS: Record<string, string> = {
+  "ा": "aa", "ि": "i", "ी": "i", "ु": "u", "ू": "u", "ृ": "ri",
+  "े": "e", "ै": "ai", "ो": "o", "ौ": "au", "ॉ": "o", "ॅ": "e",
+};
+const DEVA_SIGNS: Record<string, string> = { "ं": "n", "ँ": "n", "ः": "h" };
+const DEVA_DIGITS: Record<string, string> = {
+  "०": "0", "१": "1", "२": "2", "३": "3", "४": "4",
+  "५": "5", "६": "6", "७": "7", "८": "8", "९": "9",
+};
+// Consonants including common nukta forms (ज़ -> z, फ़ -> f) spelled out
+// individually so the preceding character is handled correctly.
+const DEVA_CONSONANTS: Record<string, string> = {
+  "क": "k", "ख": "kh", "ग": "g", "घ": "gh", "ङ": "n",
+  "च": "ch", "छ": "chh", "ज": "j", "झ": "jh", "ञ": "n",
+  "ट": "t", "ठ": "th", "ड": "d", "ढ": "dh", "ण": "n",
+  "त": "t", "थ": "th", "द": "d", "ध": "dh", "न": "n",
+  "प": "p", "फ": "f", "ब": "b", "भ": "bh", "म": "m",
+  "य": "y", "र": "r", "ल": "l", "व": "v", "श": "sh", "ष": "sh", "स": "s", "ह": "h",
+  "ळ": "l",
+  "क़": "k", "ख़": "kh", "ग़": "g", "ज़": "z", "ड़": "r", "ढ़": "rh", "फ़": "f", "य़": "y",
+};
+const VIRAMA = "्";
+const NUKTA = "़";
+
+function isDevaLetter(c: string): boolean {
+  return !!(DEVA_CONSONANTS[c] || DEVA_VOWELS[c] || DEVA_MATRAS[c] || DEVA_SIGNS[c]);
+}
+
+export function devanagariToRoman(input: string): string {
+  // Fold standalone nukta into the preceding base where we didn't map a combo.
+  const chars = Array.from(input);
+  let out = "";
+  for (let i = 0; i < chars.length; i++) {
+    let c = chars[i];
+    // Merge a following nukta so "ज़" etc. resolve via the combined entry.
+    if (chars[i + 1] === NUKTA && DEVA_CONSONANTS[c + NUKTA]) {
+      c = c + NUKTA;
+      i++;
+    } else if (chars[i + 1] === NUKTA) {
+      i++; // drop an unmapped nukta
+    }
+    if (DEVA_CONSONANTS[c]) {
+      out += DEVA_CONSONANTS[c];
+      const next = chars[i + 1];
+      if (next === VIRAMA) {
+        i++; // halant: no vowel
+      } else if (next && DEVA_MATRAS[next]) {
+        out += DEVA_MATRAS[next];
+        i++;
+      } else {
+        // Inherent "a" — dropped word-finally (schwa deletion) so कॉल -> "kol".
+        const after = chars[i + 1];
+        if (after && isDevaLetter(after)) out += "a";
+      }
+    } else if (DEVA_VOWELS[c]) {
+      out += DEVA_VOWELS[c];
+    } else if (DEVA_SIGNS[c]) {
+      out += DEVA_SIGNS[c];
+    } else if (DEVA_DIGITS[c]) {
+      out += DEVA_DIGITS[c];
+    } else if (c !== VIRAMA && c !== NUKTA) {
+      out += c; // pass through Roman letters, spaces, punctuation
+    }
+  }
+  return out;
+}
+
+// Two comparable forms of a string: the normalised original (Devanagari kept)
+// and its transliteration. Matching against either covers both scripts.
+export function matchForms(s: string): string[] {
+  const a = normalise(s);
+  const b = normalise(devanagariToRoman(s));
+  return a === b ? [a] : [a, b];
+}
+
 // ---- Rule-based cleanup (Free mode) ----
 
 // Common filler sounds in Hindi/Hinglish/English speech.
@@ -65,14 +150,19 @@ function collapseStammer(token: string): string {
 }
 
 export function ruleClean(raw: string, phrases: ProfilePhrase[]): CleanResult {
-  const words = normalise(raw).split(" ").filter(Boolean);
+  // Collapse per-token stammers first ("d-d-doctor" -> "doctor").
+  const toks = normalise(raw).split(" ").map(collapseStammer).filter(Boolean);
 
   const kept: string[] = [];
   let prev = "";
-  for (let w of words) {
-    w = collapseStammer(w);
-    if (!w) continue;
+  for (let i = 0; i < toks.length; i++) {
+    const w = toks[i];
+    const next = toks[i + 1];
     if (FILLERS.has(w)) continue; // drop filler
+    // Partial-word stammer across tokens: "mu mujhe" / "doc doctor" /
+    // "मु मुझे" / "डॉ डॉक्टर" — drop the shorter leading fragment. Works for
+    // both scripts because it is pure prefix/length comparison.
+    if (next && next !== w && next.startsWith(w) && w.length < next.length) continue;
     if (w === prev) continue; // drop immediate repeated word ("mujhe mujhe")
     kept.push(w);
     prev = w;
@@ -96,6 +186,18 @@ export function ruleClean(raw: string, phrases: ProfilePhrase[]): CleanResult {
     };
   }
 
+  // Near-miss against a known phrase (0.5–0.8): not sure enough to snap, so
+  // surface it as a low-confidence guess ("Kya aapne yeh kaha?") offering the
+  // rule-cleaned text vs. the closest profile phrase.
+  if (best && best.score >= 0.5) {
+    return {
+      cleaned: cleaned || raw.trim(),
+      alternative: best.text,
+      confidence: 0.6,
+      matchedPhrase: best.text,
+    };
+  }
+
   // No close profile phrase. If we have a non-empty final result, 0.8 per spec.
   const confidence = cleaned ? 0.8 : 0.4;
   return {
@@ -110,12 +212,18 @@ export function ruleClean(raw: string, phrases: ProfilePhrase[]): CleanResult {
 // Strip a wake word and the "ko call karo" scaffolding to isolate the target name.
 export function parseCallCommand(raw: string): string {
   let s = normalise(raw);
-  // Remove wake word variants.
-  s = s.replace(/\bsaaf\s*awaaz\b/g, " ").replace(/\bsaf\s*awaz\b/g, " ");
-  // Remove call verbs / connectors (Hindi + English).
+  // Remove wake word variants (Roman + Devanagari). Devanagari has no word
+  // boundaries, so match the literal sequences directly.
+  s = s
+    .replace(/\bsaaf\s*awaaz\b/g, " ")
+    .replace(/\bsaf\s*awaz\b/g, " ")
+    .replace(/साफ़?\s*आवाज़?/g, " ");
+  // Remove call verbs / connectors. Longer Devanagari tokens (कॉल) come before
+  // shorter ones (को) so they win at the same position.
   s = s
     .replace(/\b(ko|se|please|zara|abhi)\b/g, " ")
-    .replace(/\b(call|phone|dial|lagao|lagaa|karo|karna|kardo|milao)\b/g, " ")
+    .replace(/\b(call|phone|dial|lagao|lagaa|karo|karna|kardo|milao|milaao)\b/g, " ")
+    .replace(/(कॉल|फ़ोन|फोन|लगाओ|मिलाओ|करना|करो|कर|को|से)/g, " ")
     .replace(/\s+/g, " ")
     .trim();
   return s;
@@ -135,11 +243,19 @@ export function matchContacts(target: string, contacts: Contact[]): ContactMatch
 }
 
 function scoreContact(target: string, c: Contact): number {
-  const name = normalise(c.name);
-  let best = similarity(target, name);
-  // Also check if the name appears as a word inside a longer phrase.
-  for (const w of target.split(" ")) {
-    best = Math.max(best, similarity(w, name));
+  // Compare the spoken target against the display name and every alias, in both
+  // the original script and its transliteration, so a Devanagari alias matches
+  // Devanagari speech exactly and a Roman one matches Roman speech.
+  const candidates = [c.name, ...(c.aliases || [])];
+  const targetForms = matchForms(target);
+  let best = 0;
+  for (const cand of candidates) {
+    for (const cf of matchForms(cand)) {
+      for (const tf of targetForms) {
+        best = Math.max(best, similarity(tf, cf));
+        for (const w of tf.split(" ")) best = Math.max(best, similarity(w, cf));
+      }
+    }
   }
   return best;
 }

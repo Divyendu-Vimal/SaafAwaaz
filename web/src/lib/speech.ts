@@ -32,7 +32,7 @@ export interface RecognitionController {
 
 export interface RecognitionCallbacks {
   onInterim?: (text: string) => void;
-  onFinal: (text: string) => void;
+  onFinal: (text: string, confidence?: number) => void;
   onError: (kind: string) => void;
 }
 
@@ -53,6 +53,8 @@ export function listen(lang: Lang, cb: RecognitionCallbacks): RecognitionControl
 
   let finalText = "";
   let interimText = "";
+  let confSum = 0;
+  let confCount = 0;
   let silenceTimer: ReturnType<typeof setTimeout> | null = null;
   let started = false;
   let done = false;
@@ -80,8 +82,14 @@ export function listen(lang: Lang, cb: RecognitionCallbacks): RecognitionControl
     interimText = "";
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const r = e.results[i];
-      if (r.isFinal) finalText += r[0].transcript + " ";
-      else interimText += r[0].transcript;
+      if (r.isFinal) {
+        finalText += r[0].transcript + " ";
+        // Chrome reports a 0..1 confidence on final alternatives (0 elsewhere).
+        if (typeof r[0].confidence === "number" && r[0].confidence > 0) {
+          confSum += r[0].confidence;
+          confCount++;
+        }
+      } else interimText += r[0].transcript;
     }
     cb.onInterim?.((finalText + interimText).trim());
     armSilence(); // reset the 1.5s window on every bit of speech
@@ -99,8 +107,9 @@ export function listen(lang: Lang, cb: RecognitionCallbacks): RecognitionControl
     done = true;
     clearSilence();
     const text = (finalText + interimText).trim();
+    const confidence = confCount > 0 ? confSum / confCount : undefined;
     if (!started && !text) cb.onError("no-speech");
-    else cb.onFinal(text);
+    else cb.onFinal(text, confidence);
   };
 
   try {

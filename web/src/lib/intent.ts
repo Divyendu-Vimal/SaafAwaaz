@@ -1,26 +1,53 @@
-import { normalise } from "./cleanup";
+import { normalise, matchForms } from "./cleanup";
 
-// Parse common spoken confirmations/choices (Hindi + English).
+// Parse common spoken confirmations/choices (Hindi + English, Roman + Devanagari).
 
-const YES = ["haan", "haanji", "ha", "haa", "ji", "yes", "yep", "bilkul", "sahi", "theek", "ok", "okay", "hangji"];
-const NO = ["nahi", "nahin", "na", "no", "nope", "galat", "nope"];
+// --- Script-safe matching helpers ---
+// JS \b word boundaries do not work around Devanagari, so we tokenise on spaces
+// and match whole tokens (or token prefixes) instead. Each keyword is checked
+// against both the normalised original and its transliteration (see matchForms).
+
+function containsWord(haystack: string, word: string): boolean {
+  if (!word) return false;
+  if (haystack === word) return true;
+  if (haystack.startsWith(word + " ")) return true;
+  if (haystack.includes(" " + word)) return true; // token start anywhere in the phrase
+  return false;
+}
+
+function matchAny(text: string, words: string[]): boolean {
+  const forms = matchForms(text);
+  return words.some((w) => {
+    const nw = normalise(w);
+    return forms.some((h) => containsWord(h, nw));
+  });
+}
+
+const YES = [
+  "haan", "haanji", "ha", "haa", "ji", "yes", "yep", "bilkul", "sahi", "theek",
+  "ok", "okay", "hangji",
+  // Devanagari
+  "हाँ", "हां", "हा", "जी", "हाँ जी", "सही", "ठीक", "ओके",
+];
+const NO = [
+  "nahi", "nahin", "na", "no", "nope", "galat",
+  // Devanagari
+  "नहीं", "नही", "ना", "गलत",
+];
 
 export function isYes(text: string): boolean {
-  const t = normalise(text);
-  return YES.some((w) => t === w || t.startsWith(w + " ") || t.includes(" " + w));
+  return matchAny(text, YES);
 }
 
 export function isNo(text: string): boolean {
-  const t = normalise(text);
-  return NO.some((w) => t === w || t.startsWith(w + " ") || t.includes(" " + w));
+  return matchAny(text, NO);
 }
 
 // Language choice from speech: "hindi" / "english" / "dono" (both).
 export function parseLang(text: string): "hi" | "en" | "both" | null {
-  const t = normalise(text);
-  const both = /\b(dono|both|mix|hinglish|donon)\b/.test(t);
-  const hi = /\b(hindi|हिंदी|hindustani)\b/.test(t);
-  const en = /\b(english|angrezi|angreji|इंग्लिश)\b/.test(t);
+  const both = matchAny(text, ["dono", "donon", "both", "mix", "hinglish", "दोनों"]);
+  const hi = matchAny(text, ["hindi", "hindustani", "हिंदी", "हिन्दी"]);
+  const en = matchAny(text, ["english", "angrezi", "angreji", "inglish", "इंग्लिश", "अंग्रेज़ी", "अंग्रेजी"]);
   if (both || (hi && en)) return "both";
   if (hi) return "hi";
   if (en) return "en";
@@ -29,10 +56,11 @@ export function parseLang(text: string): "hi" | "en" | "both" | null {
 
 // "pehla" / "doosra" / "nahi" choice for low-confidence correction.
 export function parseChoice(text: string): "first" | "second" | "no" | null {
-  const t = normalise(text);
-  if (/\b(pehla|pehli|first|ek|first wala|pahla)\b/.test(t)) return "first";
-  if (/\b(doosra|dusra|second|do|doosri|second wala)\b/.test(t)) return "second";
-  if (isNo(t)) return "no";
+  if (matchAny(text, ["pehla", "pehli", "pahla", "first", "first wala", "ek", "पहला", "पहली"]))
+    return "first";
+  if (matchAny(text, ["doosra", "dusra", "doosri", "second", "second wala", "do", "दूसरा", "दूसरी"]))
+    return "second";
+  if (isNo(text)) return "no";
   return null;
 }
 
@@ -53,6 +81,10 @@ export function extractName(text: string): string {
 
 // Did the user say "call khatam karo" / "end call"?
 export function isEndCall(text: string): boolean {
-  const t = normalise(text);
-  return /\b(call khatam|khatam karo|band karo|end call|hang up|katam)\b/.test(t);
+  return matchAny(text, [
+    "call khatam", "khatam karo", "khatm karo", "band karo", "call band",
+    "end call", "hang up", "katam", "khatam",
+    // Devanagari
+    "कॉल खत्म", "खत्म करो", "बंद करो", "कॉल बंद", "खत्म",
+  ]);
 }

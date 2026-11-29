@@ -7,10 +7,10 @@ const K_CONTACTS = "saaf.contacts";
 const K_HISTORY = "saaf.history";
 
 export const SEED_CONTACTS: Contact[] = [
-  { id: "clinic", name: "Clinic", emoji: "🏥" },
-  { id: "bank", name: "Bank", emoji: "🏦" },
-  { id: "beta", name: "Beta", emoji: "👨" },
-  { id: "delivery", name: "Delivery", emoji: "📦" },
+  { id: "clinic", name: "Clinic", emoji: "🏥", aliases: ["क्लीनिक", "क्लिनिक", "klinik"] },
+  { id: "bank", name: "Bank", emoji: "🏦", aliases: ["बैंक", "baink"] },
+  { id: "beta", name: "Beta", emoji: "👨", aliases: ["बेटा"] },
+  { id: "delivery", name: "Delivery", emoji: "📦", aliases: ["डिलीवरी", "dilivari"] },
 ];
 
 function read<T>(key: string, fallback: T): T {

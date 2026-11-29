@@ -5,7 +5,8 @@ import { loadContacts, loadProfile, saveProfile } from "./lib/storage";
 
 export type Screen = "setup" | "home" | "call" | "settings" | "history";
 
-// The 10 everyday training phrases from the spec.
+// The 10 everyday training phrases from the spec. "Ramesh" is a template token
+// that TrainStep replaces with the user's saved name.
 export const TRAINING_PHRASES: string[] = [
   "Mujhe doctor se milna hai",
   "Kal subah aaunga",

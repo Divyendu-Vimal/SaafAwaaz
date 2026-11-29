@@ -10,6 +10,7 @@ export interface CaptureResult {
   text: string; // recogniser transcript ("" if recognition failed)
   audio: Blob | null; // recording when record=true and mic was available
   error?: string; // set when nothing usable was captured
+  confidence?: number; // browser recogniser's own 0..1 confidence, if given
 }
 
 export interface CaptureHandle {
@@ -32,7 +33,7 @@ export function startCapture(
   let resolveDone!: (r: CaptureResult) => void;
   const done = new Promise<CaptureResult>((res) => (resolveDone = res));
 
-  async function finish(text: string, error?: string) {
+  async function finish(text: string, error?: string, confidence?: number) {
     if (settled) return;
     settled = true;
     rec?.abort();
@@ -44,7 +45,7 @@ export function startCapture(
     }
     meter?.stop();
     if (stream) stopStream(stream);
-    resolveDone({ text, audio, error });
+    resolveDone({ text, audio, error, confidence });
   }
 
   // Set up mic (meter + optional recording). Recognition runs on its own mic
@@ -60,7 +61,7 @@ export function startCapture(
 
     rec = listen(lang, {
       onInterim: opts.onInterim,
-      onFinal: (t) => finish(t),
+      onFinal: (t, conf) => finish(t, undefined, conf),
       onError: (kind) => {
         // If we recorded audio, hand it back so Enhanced transcribe can try.
         if (recorder) finish("", kind);
