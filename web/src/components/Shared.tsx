@@ -1,33 +1,87 @@
 import type { AppStatus } from "../lib/types";
 
+// ---- Brand sound-wave mark (used in the header) ----
+export function WaveMark({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden>
+      <g stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+        <path d="M3 12h0.01" />
+        <path d="M7 9v6" />
+        <path d="M11 5.5v13" />
+        <path d="M15 8v8" />
+        <path d="M19 10.5v3" />
+      </g>
+    </svg>
+  );
+}
+
+// ---- Hero illustration: a voice being cleaned into clear sound ----
+export function HeroMark() {
+  return (
+    <div className="relative mx-auto h-28 w-28 animate-floaty">
+      <div className="absolute inset-0 rounded-full bg-brand/15 blur-xl" />
+      <svg viewBox="0 0 120 120" className="relative h-full w-full" aria-hidden>
+        <defs>
+          <linearGradient id="hg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#4f46e5" />
+            <stop offset="100%" stopColor="#2563eb" />
+          </linearGradient>
+        </defs>
+        <circle cx="60" cy="60" r="54" fill="url(#hg)" opacity="0.12" />
+        <circle cx="60" cy="60" r="40" fill="url(#hg)" opacity="0.14" />
+        {/* mic */}
+        <rect x="49" y="34" width="22" height="38" rx="11" fill="url(#hg)" />
+        <path d="M42 58a18 18 0 0 0 36 0" stroke="url(#hg)" strokeWidth="5" fill="none" strokeLinecap="round" />
+        <path d="M60 76v10" stroke="url(#hg)" strokeWidth="5" strokeLinecap="round" />
+        <path d="M50 90h20" stroke="url(#hg)" strokeWidth="5" strokeLinecap="round" />
+        {/* clean waves */}
+        <g stroke="#0d9488" strokeWidth="4" strokeLinecap="round" opacity="0.9">
+          <path d="M88 50c4 4 4 16 0 20" fill="none" />
+          <path d="M98 44c8 8 8 24 0 32" fill="none" />
+        </g>
+      </svg>
+    </div>
+  );
+}
+
 // Small "Free mode" / "Enhanced mode" badge shown in the header.
 export function ModeBadge({ status }: { status: AppStatus }) {
   const enhanced = status.mode === "enhanced";
   return (
     <span
-      className={`rounded-full px-4 py-2 text-base font-semibold ${
-        enhanced ? "bg-good text-white" : "bg-slate-200 text-ink"
+      className={`chip ${
+        enhanced ? "bg-white text-brand" : "bg-white/15 text-white ring-1 ring-white/30"
       }`}
       title={enhanced ? "AI keys set" : "Runs fully in the browser"}
     >
-      {enhanced ? "✨ Enhanced mode" : "🆓 Free mode"}
+      <span
+        className={`h-2 w-2 rounded-full ${enhanced ? "bg-good live-dot" : "bg-emerald-300 live-dot"}`}
+      />
+      {enhanced ? "Enhanced" : "Free mode"}
     </span>
   );
 }
 
 // Live waveform bars driven by a 0..1 level value.
 export function Waveform({ level, active }: { level: number; active: boolean }) {
-  const bars = 7;
+  const bars = 11;
   return (
-    <div className="flex items-end justify-center gap-1.5 h-16" aria-hidden>
+    <div
+      className={`flex items-center justify-center gap-1.5 h-16 transition-opacity ${
+        active ? "opacity-100" : "opacity-60"
+      }`}
+      aria-hidden
+    >
       {Array.from({ length: bars }).map((_, i) => {
         const center = 1 - Math.abs(i - (bars - 1) / 2) / ((bars - 1) / 2);
-        const h = active ? 12 + level * 48 * (0.4 + center * 0.6) : 8;
+        const h = active ? 10 + level * 52 * (0.3 + center * 0.7) : 8 + center * 6;
         return (
           <div
             key={i}
-            className={`w-3 rounded-full ${active ? "bg-brand" : "bg-slate-300"}`}
-            style={{ height: `${h}px`, transition: "height 80ms linear" }}
+            className={`w-2.5 rounded-full ${
+              active ? "bg-gradient-to-t from-brand to-brand2" : "bg-slate-300"
+            }`}
+            style={{ height: `${h}px`, transition: "height 90ms ease-out" }}
           />
         );
       })}
@@ -36,24 +90,29 @@ export function Waveform({ level, active }: { level: number; active: boolean }) 
 }
 
 // Big heading + optional English sub-label (bilingual pattern used everywhere).
-export function Title({ hi, en }: { hi: string; en?: string }) {
+export function Title({ hi, en, center }: { hi: string; en?: string; center?: boolean }) {
   return (
-    <div>
-      <h1 className="text-2xl font-bold leading-tight">{hi}</h1>
-      {en && <p className="sub mt-1">{en}</p>}
+    <div className={center ? "text-center" : ""}>
+      <h1 className="text-xl font-bold leading-tight text-ink">{hi}</h1>
+      {en && <p className="sub mt-1.5">{en}</p>}
     </div>
   );
 }
 
 export function Notice({ kind, children }: { kind: "info" | "warn" | "bad"; children: React.ReactNode }) {
   const map = {
-    info: "bg-blue-50 text-brandDark border-blue-200",
-    warn: "bg-amber-50 text-warn border-amber-200",
-    bad: "bg-red-50 text-bad border-red-200",
+    info: { cls: "bg-blue-50/80 text-brandDark border-blue-200", icon: "ℹ️" },
+    warn: { cls: "bg-amber-50/80 text-warn border-amber-200", icon: "⚠️" },
+    bad: { cls: "bg-red-50/80 text-bad border-red-200", icon: "⛔" },
   } as const;
+  const { cls, icon } = map[kind];
   return (
-    <div className={`rounded-xl border-2 px-4 py-3 text-base ${map[kind]}`} role="status">
-      {children}
+    <div
+      className={`flex gap-3 rounded-2xl border px-4 py-3.5 text-base shadow-soft animate-fadeInUp ${cls}`}
+      role="status"
+    >
+      <span className="shrink-0 leading-tight" aria-hidden>{icon}</span>
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }

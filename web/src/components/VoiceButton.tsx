@@ -57,18 +57,34 @@ export function VoiceButton({
     <div className="space-y-3">
       {!showType && (
         <button
-          className={`btn-primary w-full text-xl ${listening ? "mic-live bg-brandDark" : ""}`}
+          className={`btn-primary w-full text-xl ${listening ? "mic-live" : ""}`}
           onClick={listening ? stop : start}
         >
-          {listening ? "🎙️ Sun raha hoon… (rukne ke liye dabaayein)" : `🎤 ${label}`}
+          {listening ? (
+            <>
+              <span className="h-3 w-3 rounded-full bg-white live-dot" />
+              Sun raha hoon… (rukne ke liye dabaayein)
+            </>
+          ) : (
+            <>🎤 {label}</>
+          )}
         </button>
       )}
 
-      {interim && <p className="text-lg text-slate-600 italic">“{interim}”</p>}
-      {err && <p className="text-base text-bad">{err}</p>}
+      {interim && (
+        <p className="rounded-2xl bg-brand/5 border border-brand/15 px-4 py-3 text-lg text-brandDark italic">
+          “{interim}”
+        </p>
+      )}
+      {err && (
+        <p className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-base text-bad">{err}</p>
+      )}
 
-      <button className="sub underline" onClick={() => setShowType((v) => !v)}>
-        {showType ? "Awaaz se boliye / Use voice" : "Type karein / Type instead"}
+      <button
+        className="sub underline underline-offset-2 hover:text-brand transition"
+        onClick={() => setShowType((v) => !v)}
+      >
+        {showType ? "⬅ Awaaz se boliye / Use voice" : "⌨️ Type karein / Type instead"}
       </button>
 
       {showType && (
@@ -83,7 +99,7 @@ export function VoiceButton({
           }}
         >
           <input
-            className="flex-1 rounded-xl border-2 border-slate-300 px-4 py-3 text-lg"
+            className="input flex-1"
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
             placeholder="Yahan likhein…"

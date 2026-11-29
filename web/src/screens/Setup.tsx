@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useStore, TRAINING_PHRASES } from "../store";
 import { VoiceButton } from "../components/VoiceButton";
-import { Title, Notice, Waveform } from "../components/Shared";
+import { Title, Notice, Waveform, HeroMark } from "../components/Shared";
 import { speak } from "../lib/speech";
 import { extractName, isYes, isNo, parseLang } from "../lib/intent";
 import { startCapture } from "../lib/capture";
@@ -9,6 +9,34 @@ import { enhancedClone } from "../lib/api";
 import type { Lang, Profile, ProfilePhrase } from "../lib/types";
 
 type Step = "welcome" | "name" | "confirmName" | "lang" | "confirmLang" | "train" | "cloning" | "done";
+
+// Which of the 3 progress stages a step belongs to.
+const STAGE: Partial<Record<Step, number>> = {
+  name: 1, confirmName: 1, lang: 2, confirmLang: 2, train: 3,
+};
+
+function StepDots({ active }: { active: number }) {
+  const labels = ["Naam", "Bhasha", "Abhyaas"];
+  return (
+    <div className="flex items-center justify-center gap-2" aria-label={`Step ${active} of 3`}>
+      {labels.map((l, i) => {
+        const n = i + 1;
+        const on = n <= active;
+        return (
+          <div key={l} className="flex items-center gap-2">
+            <div
+              className={`chip ${on ? "bg-brand text-white" : "bg-white text-muted border border-slate-200"}`}
+            >
+              <span className={`h-2 w-2 rounded-full ${on ? "bg-white" : "bg-slate-300"}`} />
+              {l}
+            </div>
+            {i < labels.length - 1 && <div className={`h-0.5 w-4 rounded ${n < active ? "bg-brand" : "bg-slate-200"}`} />}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 export function Setup() {
   const { status, setProfile, setScreen } = useStore();
@@ -47,18 +75,39 @@ export function Setup() {
     }
   }
 
+  const stage = STAGE[step];
+
   return (
     <div className="space-y-6">
+      {stage && <StepDots active={stage} />}
+
       {step === "welcome" && (
-        <div className="space-y-6 text-center">
-          <div className="text-6xl">🗣️➡️🔊</div>
-          <Title
-            hi="Saaf Awaaz mein aapka swagat hai"
-            en="Speak normally — we clean it up and say it clearly to the other person."
-          />
-          <p className="text-lg text-slate-600">
-            Pehle thodi setup. Aap bol kar jawaab de sakte hain, ya tap bhi kar sakte hain.
-          </p>
+        <div className="space-y-7 text-center pt-2">
+          <HeroMark />
+          <div className="space-y-3">
+            <h1 className="text-2xl font-bold leading-tight text-ink">
+              Saaf Awaaz mein<br />aapka swagat hai
+            </h1>
+            <p className="text-base text-muted max-w-sm mx-auto">
+              Aaram se boliye — hum aapki awaaz saaf karke saamne waale ko clearly sunaate hain.
+            </p>
+          </div>
+
+          <div className="card p-5 text-left space-y-3">
+            {[
+              ["🗣️", "Aap normal boliye"],
+              ["✨", "Hum use saaf karte hain"],
+              ["🔊", "Saamne waale ko clear jaata hai"],
+            ].map(([icon, text]) => (
+              <div key={text} className="flex items-center gap-3">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand/10 text-xl">
+                  {icon}
+                </span>
+                <span className="text-base font-medium">{text}</span>
+              </div>
+            ))}
+          </div>
+
           <button
             className="btn-primary w-full text-xl"
             onClick={() => {
@@ -66,14 +115,18 @@ export function Setup() {
               setStep("name");
             }}
           >
-            Shuru karein / Start
+            Shuru karein / Start →
           </button>
+          <p className="sub">Bol kar ya tap karke jawaab dein — dono chalega.</p>
         </div>
       )}
 
       {step === "name" && (
-        <div className="space-y-4">
-          <Title hi="Aapka naam kya hai?" en="What is your name?" />
+        <div className="space-y-5 animate-fadeInUp">
+          <div className="card p-6 text-center space-y-1">
+            <div className="text-4xl">👋</div>
+            <Title hi="Aapka naam kya hai?" en="What is your name?" center />
+          </div>
           <VoiceButton
             lang={lang}
             label="Apna naam boliye"
@@ -86,8 +139,12 @@ export function Setup() {
       )}
 
       {step === "confirmName" && (
-        <div className="space-y-4">
-          <Title hi={`Aapka naam ${name} hai?`} en="Is this your name? Say Haan or Nahi." />
+        <div className="space-y-5 animate-fadeInUp">
+          <div className="card p-6 text-center space-y-2">
+            <div className="sub">Aapka naam</div>
+            <div className="text-2xl font-bold text-brand">{name || "—"}</div>
+            <div className="sub">Sahi hai? Haan ya Nahi.</div>
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <button className="btn-good text-xl" onClick={() => setStep("lang")}>
               ✓ Haan
@@ -108,19 +165,23 @@ export function Setup() {
       )}
 
       {step === "lang" && (
-        <div className="space-y-4">
-          <Title hi="Apni bhasha chuniye" en="Choose your language" />
+        <div className="space-y-5 animate-fadeInUp">
+          <Title hi="Apni bhasha chuniye" en="Choose your language" center />
           <div className="grid gap-3">
-            {(["hi", "en", "both"] as Lang[]).map((l) => (
+            {([
+              ["hi", "🇮🇳", "Hindi"],
+              ["en", "🔤", "English"],
+              ["both", "🔀", "Dono (Hinglish)"],
+            ] as [Lang, string, string][]).map(([l, icon, text]) => (
               <button
                 key={l}
-                className="btn-ghost text-xl"
+                className="btn-ghost text-xl justify-start"
                 onClick={() => {
                   setLang(l);
                   setStep("confirmLang");
                 }}
               >
-                {langLabel(l)}
+                <span className="text-2xl">{icon}</span> {text}
               </button>
             ))}
           </div>
@@ -139,8 +200,12 @@ export function Setup() {
       )}
 
       {step === "confirmLang" && (
-        <div className="space-y-4">
-          <Title hi={`Bhasha: ${langLabel(lang)}. Sahi hai?`} en="Correct? Say Haan or Nahi." />
+        <div className="space-y-5 animate-fadeInUp">
+          <div className="card p-6 text-center space-y-2">
+            <div className="sub">Chuni gayi bhasha</div>
+            <div className="text-2xl font-bold text-brand">{langLabel(lang)}</div>
+            <div className="sub">Sahi hai? Haan ya Nahi.</div>
+          </div>
           <div className="grid grid-cols-2 gap-3">
             <button className="btn-good text-xl" onClick={() => setStep("train")}>
               ✓ Haan
@@ -171,9 +236,9 @@ export function Setup() {
       )}
 
       {step === "cloning" && (
-        <div className="space-y-4 text-center">
-          <div className="text-5xl animate-pulse">🎚️</div>
-          <Title hi="Aapki awaaz taiyaar ho rahi hai…" en="Creating your voice clone…" />
+        <div className="space-y-5 text-center pt-6">
+          <div className="text-6xl animate-pulse">🎚️</div>
+          <Title hi="Aapki awaaz taiyaar ho rahi hai…" en="Creating your voice clone…" center />
           <Notice kind="info">Ek minute rukiye.</Notice>
         </div>
       )}
@@ -214,6 +279,7 @@ function TrainStep({
     userName ? p.replace(/Ramesh/g, userName) : p
   );
   const phrase = phrases[idx];
+  const progress = Math.round(((idx) / TRAINING_PHRASES.length) * 100);
 
   // Speak the phrase when it appears.
   useEffect(() => {
@@ -253,13 +319,28 @@ function TrainStep({
 
   return (
     <div className="space-y-5">
-      <Title
-        hi={`Abhyaas ${idx + 1} / ${TRAINING_PHRASES.length}`}
-        en="Repeat each phrase so we learn how you say it."
-      />
-      <div className="rounded-2xl bg-white border-2 border-slate-200 p-5 text-center">
-        <div className="text-2xl font-bold">{phrase}</div>
-        <button className="sub underline mt-2" onClick={() => speak(phrase, lang)}>
+      <div className="flex items-center justify-between">
+        <Title hi="Thoda abhyaas" en="Repeat each phrase so we learn your voice." />
+        <span className="chip bg-brand/10 text-brand shrink-0">
+          {idx + 1} / {TRAINING_PHRASES.length}
+        </span>
+      </div>
+
+      {/* progress bar */}
+      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-brand to-brand2 transition-all duration-500"
+          style={{ width: `${progress}%` }}
+        />
+      </div>
+
+      <div className="card p-6 text-center">
+        <div className="sub mb-2">Yeh boliye</div>
+        <div className="text-2xl font-bold leading-snug">“{phrase}”</div>
+        <button
+          className="sub underline underline-offset-2 mt-3 hover:text-brand transition"
+          onClick={() => speak(phrase, lang)}
+        >
           🔊 Dobara suniye
         </button>
       </div>
@@ -273,10 +354,16 @@ function TrainStep({
       )}
 
       <button
-        className={`btn-primary w-full text-xl ${listening ? "mic-live bg-brandDark" : ""}`}
+        className={`btn-primary w-full text-xl ${listening ? "mic-live" : ""}`}
         onClick={listening ? () => capture.current?.stop() : startListening}
       >
-        {listening ? "🎙️ Sun raha hoon…" : "🎤 Phrase boliye"}
+        {listening ? (
+          <>
+            <span className="h-3 w-3 rounded-full bg-white live-dot" /> Sun raha hoon…
+          </>
+        ) : (
+          <>🎤 Phrase boliye</>
+        )}
       </button>
 
       <div className="grid grid-cols-2 gap-3">

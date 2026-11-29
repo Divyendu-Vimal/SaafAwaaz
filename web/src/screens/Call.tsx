@@ -339,15 +339,20 @@ export function Call() {
   // ---------- Render ----------
   if (phase === "ended") {
     return (
-      <div className="space-y-5 text-center">
-        <div className="text-5xl">✅</div>
-        <h1 className="text-2xl font-bold">Call khatam</h1>
-        <Notice kind="info">
-          <div className="font-semibold mb-1">Summary / सारांश</div>
-          <div className="text-lg">{summary}</div>
-        </Notice>
-        <button className="btn-primary w-full" onClick={() => setScreen("home")}>
-          Home par jaayein
+      <div className="space-y-6 text-center pt-4 animate-fadeInUp">
+        <div className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-good/15 text-5xl animate-pop">
+          ✅
+        </div>
+        <div>
+          <h1 className="text-2xl font-bold text-ink">Call khatam</h1>
+          <p className="sub mt-1">{callerName} ke saath baat-cheet poori hui.</p>
+        </div>
+        <div className="card p-5 text-left">
+          <div className="sub mb-1">Summary / सारांश</div>
+          <div className="text-lg leading-relaxed">{summary}</div>
+        </div>
+        <button className="btn-primary w-full text-xl" onClick={() => setScreen("home")}>
+          🏠 Home par jaayein
         </button>
       </div>
     );
@@ -356,14 +361,38 @@ export function Call() {
   const youLatest = [...lines].reverse().find((l) => l.who === "you");
   const sysLatest = [...lines].reverse().find((l) => l.who === "system");
 
+  // Human-readable live status for the call header.
+  const statusMap: Record<Phase, { text: string; tone: string }> = {
+    connecting: { text: "Jod rahe hain…", tone: "bg-amber-400" },
+    idle: { text: "Jude hue", tone: "bg-good" },
+    listening: { text: "Aap bol rahe hain", tone: "bg-brand live-dot" },
+    processing: { text: "Saaf kar raha hoon…", tone: "bg-brand live-dot" },
+    confirmNumber: { text: "Pushti karein", tone: "bg-warn" },
+    confirmLow: { text: "Pushti karein", tone: "bg-warn" },
+    quickReplies: { text: "Chuniye", tone: "bg-warn" },
+    speaking: { text: "Caller ko bata raha hoon", tone: "bg-accent live-dot" },
+    callerTurn: { text: "Caller bol rahe hain", tone: "bg-accent live-dot" },
+    ended: { text: "Khatam", tone: "bg-slate-400" },
+  };
+  const st = statusMap[phase];
+
   return (
     <div className="space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="text-xl font-bold">
-          📞 {activeContact?.emoji} {callerName}
+      {/* Call header */}
+      <div className="card p-4 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand/10 text-2xl">
+            {activeContact?.emoji || "📞"}
+          </span>
+          <div className="min-w-0">
+            <div className="text-lg font-bold truncate">{callerName}</div>
+            <div className="flex items-center gap-1.5 text-sm text-muted">
+              <span className={`h-2 w-2 rounded-full ${st.tone}`} />
+              {st.text}
+            </div>
+          </div>
         </div>
-        <button className="btn-danger px-5 py-2 text-base" onClick={endCall}>
+        <button className="btn-danger px-5 py-3 text-base shrink-0" onClick={endCall}>
           ⬛ End
         </button>
       </div>
@@ -373,13 +402,20 @@ export function Call() {
       {/* Two panels */}
       <div className="grid grid-cols-1 gap-3">
         {/* Caller panel */}
-        <div className="rounded-2xl bg-white border-2 border-slate-200 p-4">
-          <div className="sub mb-1">Caller — {callerName}</div>
-          <div className="text-lg min-h-[2rem]">
-            {phase === "callerTurn" ? callerCaption || "…sun raha hoon" : callerCaption || sysLatest?.text}
+        <div className="card p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <span className="chip bg-accent/10 text-accent">🎧 Caller</span>
+            <span className="sub">{callerName}</span>
+          </div>
+          <div className="text-lg min-h-[2.25rem] leading-snug">
+            {phase === "callerTurn"
+              ? callerCaption || <span className="text-muted italic">…sun raha hoon</span>
+              : callerCaption || sysLatest?.text || <span className="text-muted">—</span>}
           </div>
           {callerWait && (
-            <div className="sub italic mt-1 text-slate-500">💬 {callerWait}</div>
+            <div className="mt-2 rounded-xl bg-slate-100 px-3 py-2 text-sm italic text-muted">
+              💬 {callerWait}
+            </div>
           )}
           <button
             className="btn-ghost w-full mt-3"
@@ -391,10 +427,19 @@ export function Call() {
         </div>
 
         {/* You panel */}
-        <div className="rounded-2xl bg-blue-50 border-2 border-blue-200 p-4">
-          <div className="sub mb-1">You — {profile!.name}</div>
-          <div className="text-xl font-semibold min-h-[2rem]">
-            {phase === "listening" ? interim || "…boliye" : youLatest ? `${youLatest.text} ✓` : "—"}
+        <div className="rounded-3xl border border-brand/25 bg-gradient-to-br from-indigo-50 to-blue-50 p-4 shadow-soft">
+          <div className="flex items-center gap-2 mb-2">
+            <span className="chip bg-brand/15 text-brand">🗣️ You</span>
+            <span className="sub">{profile!.name}</span>
+          </div>
+          <div className="text-xl font-semibold min-h-[2.25rem] leading-snug">
+            {phase === "listening" ? (
+              interim || <span className="text-muted font-normal italic">…boliye</span>
+            ) : youLatest ? (
+              <span>{youLatest.text} <span className="text-good">✓</span></span>
+            ) : (
+              <span className="text-muted">—</span>
+            )}
           </div>
 
           {(phase === "listening" || phase === "idle" || phase === "processing") && (
@@ -404,14 +449,20 @@ export function Call() {
               </div>
               {phase === "processing" ? (
                 <button className="btn-primary w-full" disabled>
-                  Saaf kar raha hoon…
+                  <span className="h-3 w-3 rounded-full bg-white live-dot" /> Saaf kar raha hoon…
                 </button>
               ) : (
                 <button
-                  className={`btn-primary w-full text-xl ${phase === "listening" ? "mic-live bg-brandDark" : ""}`}
+                  className={`btn-primary w-full text-xl ${phase === "listening" ? "mic-live" : ""}`}
                   onClick={phase === "listening" ? () => capture.current?.stop() : startUserTurn}
                 >
-                  {phase === "listening" ? "🎙️ Bol rahe hain… (dabaa kar roko)" : "🎤 Bolo"}
+                  {phase === "listening" ? (
+                    <>
+                      <span className="h-3 w-3 rounded-full bg-white live-dot" /> Bol rahe hain… (dabaa kar roko)
+                    </>
+                  ) : (
+                    <>🎤 Bolo</>
+                  )}
                 </button>
               )}
             </>
@@ -478,17 +529,34 @@ export function Call() {
       )}
 
       {/* Transcript log */}
-      <details className="text-base">
-        <summary className="sub cursor-pointer">Poori baat-cheet / Full transcript</summary>
-        <div className="mt-2 space-y-1">
-          {lines.map((l, i) => (
-            <div key={i} className={l.who === "you" ? "text-brandDark" : "text-slate-600"}>
-              <span className="font-semibold">
-                {l.who === "you" ? profile!.name : l.who === "caller" ? callerName : "Saaf Awaaz"}:
-              </span>{" "}
-              {l.text} {l.ok && "✓"}
-            </div>
-          ))}
+      <details className="card px-4 py-3 text-base">
+        <summary className="sub cursor-pointer select-none font-medium">
+          💬 Poori baat-cheet / Full transcript
+        </summary>
+        <div className="mt-3 space-y-2">
+          {lines.length === 0 && <div className="sub">Abhi koi baat nahi hui.</div>}
+          {lines.map((l, i) => {
+            const who = l.who === "you" ? profile!.name : l.who === "caller" ? callerName : "Saaf Awaaz";
+            const mine = l.who === "you";
+            return (
+              <div key={i} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
+                <div
+                  className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-base ${
+                    mine
+                      ? "bg-brand text-white rounded-br-md"
+                      : l.who === "caller"
+                      ? "bg-white border border-slate-200 rounded-bl-md"
+                      : "bg-slate-100 text-muted text-sm"
+                  }`}
+                >
+                  <div className={`text-xs font-semibold mb-0.5 ${mine ? "text-white/80" : "text-muted"}`}>
+                    {who}
+                  </div>
+                  <div>{l.text} {l.ok && (mine ? "✓" : "")}</div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </details>
     </div>

@@ -12,17 +12,26 @@ export function History() {
       <Title hi="Call history" en="Your past calls (saved on this device)" />
 
       {items.length === 0 ? (
-        <Notice kind="info">Abhi tak koi call nahi. Home se ek call kijiye.</Notice>
+        <div className="card p-8 text-center space-y-2">
+          <div className="text-5xl">🕑</div>
+          <div className="text-lg font-semibold">Abhi tak koi call nahi</div>
+          <p className="sub">Home se ek call kijiye.</p>
+        </div>
       ) : (
         <div className="space-y-3">
           {items.map((c) => (
-            <div key={c.id} className="rounded-2xl bg-white border-2 border-slate-200 p-4">
-              <div className="flex justify-between items-baseline">
-                <div className="text-lg font-semibold">{c.contactName}</div>
-                <div className="sub">{new Date(c.at).toLocaleString("en-IN")}</div>
+            <div key={c.id} className="card p-4">
+              <div className="flex justify-between items-center gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand/10 text-lg">📞</span>
+                  <div className="text-lg font-bold truncate">{c.contactName}</div>
+                </div>
+                <div className="sub shrink-0">{new Date(c.at).toLocaleString("en-IN")}</div>
               </div>
-              <div className="text-lg mt-1">{c.summary}</div>
-              <div className="sub mt-1">{c.turns} baar bole</div>
+              <div className="text-base mt-2 leading-relaxed">{c.summary}</div>
+              <div className="mt-2">
+                <span className="chip bg-slate-100 text-muted">{c.turns} baar bole</span>
+              </div>
             </div>
           ))}
         </div>

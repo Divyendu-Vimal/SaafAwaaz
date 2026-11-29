@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useStore } from "../store";
 import { VoiceButton } from "../components/VoiceButton";
-import { Title, Notice } from "../components/Shared";
+import { Notice } from "../components/Shared";
 import { speak } from "../lib/speech";
 import { parseCallCommand, matchContacts } from "../lib/cleanup";
 import type { Contact } from "../lib/types";
@@ -36,13 +36,19 @@ export function Home() {
 
   return (
     <div className="space-y-6">
-      <Title
-        hi={`Namaste ${profile?.name || ""} 👋`}
-        en="Tap the mic and say who to call — e.g. “Clinic ko call karo”."
-      />
-
-      <div className="text-center space-y-3">
-        <VoiceButton lang={profile!.lang} label="Bolo: kisko call karna hai?" onResult={handleCommand} />
+      {/* Greeting + primary call-to-action */}
+      <div className="card p-6 text-center space-y-4">
+        <div>
+          <div className="text-2xl font-bold text-ink">
+            Namaste {profile?.name || ""} 👋
+          </div>
+          <p className="sub mt-1">Mic dabayein aur boliye — jaise “Clinic ko call karo”.</p>
+        </div>
+        <VoiceButton
+          lang={profile!.lang}
+          label="Kisko call karna hai?"
+          onResult={handleCommand}
+        />
       </div>
 
       {prompt && (
@@ -52,33 +58,41 @@ export function Home() {
             {choices.map((c) => (
               <button
                 key={c.id}
-                className="btn-primary text-lg"
+                className="btn-primary text-lg justify-start"
                 onClick={() => startCall(c)}
               >
-                {c.emoji} {c.name}
+                <span className="text-2xl">{c.emoji}</span> {c.name}
               </button>
             ))}
           </div>
         </Notice>
       )}
 
+      {/* Contacts */}
       <div>
-        <h2 className="text-lg font-semibold mb-2 text-slate-600">Contacts</h2>
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-lg font-bold text-ink">Contacts</h2>
+          <span className="sub">Tap karke call karein</span>
+        </div>
         <div className="grid grid-cols-2 gap-3">
           {contacts.map((c) => (
             <button
               key={c.id}
-              className="btn-ghost flex flex-col items-center gap-1 py-6"
+              className="card p-5 flex flex-col items-center gap-2 transition-all hover:-translate-y-0.5 hover:shadow-glow hover:border-brand/40 active:scale-[0.98] focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/30"
               onClick={() => startCall(c)}
             >
-              <span className="text-4xl">{c.emoji}</span>
+              <span className="grid h-16 w-16 place-items-center rounded-full bg-brand/10 text-4xl">
+                {c.emoji}
+              </span>
               <span className="text-lg font-semibold">{c.name}</span>
+              <span className="chip bg-brand/10 text-brand">📞 Call</span>
             </button>
           ))}
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 pt-2">
+      {/* Secondary nav */}
+      <div className="grid grid-cols-2 gap-3">
         <button className="btn-ghost" onClick={() => setScreen("history")}>
           🕑 Call history
         </button>
@@ -88,9 +102,12 @@ export function Home() {
       </div>
 
       {status.mode === "free" && (
-        <p className="sub text-center">
-          Free mode: sab kuch browser mein chalta hai. Behtar awaaz ke liye Settings mein keys jodein.
-        </p>
+        <div className="card p-4 text-center">
+          <p className="sub">
+            🆓 <b className="text-ink">Free mode</b> — sab kuch browser mein chalta hai. Behtar
+            awaaz ke liye Settings mein keys jodein.
+          </p>
+        </div>
       )}
     </div>
   );
