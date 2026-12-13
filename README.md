@@ -1,139 +1,191 @@
 # Saaf Awaaz — साफ़ आवाज़
 
-**Speak normally. We clean it up and say it clearly to the other person.**
+**Speak your way. The other person hears you clearly.**
 
-Saaf Awaaz helps people whose speech is hard to understand — after a stroke, or
-with cerebral palsy, Parkinson's, or a severe stammer — be understood on phone
-calls. The user talks in their own way; the app removes stammers and fillers,
-snaps the sentence to what they meant, and re-speaks it clearly to the caller.
-The whole task is done **by voice**; tapping is only a backup.
+Saaf Awaaz helps people who stammer, or whose speech is hard to understand, talk
+on the phone. You speak, the app removes the stammer without changing your words,
+you listen to the line, and on **Send** the other person hears it in a clear AI
+voice or in a copy of **your own voice**. Only the speaker needs the app.
 
 Built for the **Wispr Flow "voice-first prototype for India"** challenge.
-**Theme: Everyday access for all** (also fits Healthcare access).
+Theme: everyday access for all. Languages: **Hindi, English, Hinglish**.
 
 ---
 
-## One-command run
+## Today and next
 
-From a fresh clone, with **no `.env` and no keys**:
-
-```bash
-docker compose up --build
-```
-
-Then open **http://localhost:3000** in **Chrome** (desktop or phone).
-
-That's it. The app starts in **Free mode** and the full core flow works entirely
-in the browser — no keys required.
-
-> Use Chrome. The free speech engine uses the browser Web Speech API, which is
-> best supported in Chrome. In other browsers the app still loads and you can
-> type instead of speak.
-
----
-
-## Free mode vs Enhanced mode
-
-| | **Free mode** (default, no keys) | **Enhanced mode** (keys set) |
+| Stage | Works today | Planned |
 |---|---|---|
-| Speech-to-text | Browser Web Speech API | OpenAI `gpt-4o-transcribe` |
-| Cleanup | Rule-based (fillers, stammers, profile match + Levenshtein) | `gpt-4o-mini` using your profile phrases |
-| Voice to caller | Browser `speechSynthesis` (hi-IN / en-IN) | ElevenLabs clone of **your own voice** |
-| Summary | Last 2 sentences | `gpt-4o-mini` one-line summary |
+| Speech to text | Browser Web Speech API (Chrome) | **Wispr Flow** |
+| Stammer filtering | Groq, then Gemini, then built-in rules | **A lightweight LLM on the user's own device**, so what they say is not sent to a cloud model |
+| Text to speech | Fish Audio (your voice) or the Mac's system voice (AI voice) | Sarvam AI, Fish Audio or **our own trained model** |
+| Calling | 6-digit code call, or a real phone call through Twilio from a laptop | Hosted service with user accounts |
 
-**Every Enhanced step falls back to Free automatically** if a key is missing or a
-call fails, with a small on-screen notice. Nothing ever crashes for want of a key.
-
-### Adding keys (optional)
-
-```bash
-cp .env.example .env
-# edit .env and fill in real values:
-#   OPENAI_API_KEY=sk-...
-#   ELEVENLABS_API_KEY=...
-docker compose up --build
-```
-
-Keys are read **server-side only** and are never sent to the browser. We do not
-use `env_file`; compose passes keys as optional environment variables that
-default to empty, so the app always starts even without a `.env`.
+Wispr Flow, the on-device model and our own voice model are **not built yet**.
 
 ---
 
-## The core flow
+## Architecture
 
-1. **Setup** — the app asks your name and language by voice (with a Haan/Nahi
-   confirm), then trains a personal speech profile from 10 everyday phrases.
-   In Enhanced mode it also clones your voice from the recordings.
-2. **Home** — a big mic button and contact tiles (Clinic, Bank, Beta, Delivery).
-   Say *"Clinic ko call karo"*; the command itself is cleaned, then fuzzy-matched
-   to a contact. If unsure it asks "Clinic ya Bank?".
-3. **Call** — a simulated call split into **You** and **Caller** panels.
-   - The app greets the caller: *"Namaste, main Saaf Awaaz hoon…"*
-   - You speak; the turn ends after 1.5s of silence (stammers and pauses are not
-     cut off). A live waveform shows your voice.
-   - Your sentence is cleaned. If confidence ≥ 0.75 it is spoken to the caller
-     and shown with a green tick.
-   - **Numbers, dates, times, amounts and OTPs are read back to you first** for
-     confirmation before anything is spoken to the caller.
-   - **Low confidence (< 0.75):** two big options appear — *"Kya aapne yeh kaha?"*
-     — pick by voice ("pehla"/"doosra"/"nahi") or tap. After 2 failed tries you
-     get 6 quick-reply buttons and a keyboard.
-   - **Caller turn:** a "Caller bolo" button transcribes the caller as large captions.
-4. **End** — say *"Call khatam karo"* or tap End. A one-line summary is saved to
-   call history.
+### Today
 
-### Also handled
-- **Caller waiting > 4s** while you speak → caller hears *"Ek moment, woh bol rahe hain."*
-- **Background noise** → *"Bahut shor hai, phone muh ke paas laiye."* (mic uses
-  `noiseSuppression` + `echoCancellation`).
-- **Unclear caller** → shows `[samajh nahi aaya]`, caller hears *"Kripya dobara boliye."*
-- **Mixed languages kept as-is** (never translated). **Accents learned**: every
-  confirmed sentence is added back to your profile.
-- **No SpeechRecognition (e.g. Firefox)** → "Chrome mein kholiye" + typing fallback.
-- **Mic denied** → clear instructions to allow it.
+```mermaid
+flowchart LR
+  subgraph Device["Speaker's laptop"]
+    Mic[Microphone] --> STT[Speech to text<br/>Web Speech API]
+    UI[React app] --- STT
+    API[Express server<br/>localhost:3000]
+    UI <--> API
+  end
+  API --> LLM[Cleanup<br/>Groq → Gemini]
+  API --> TTS[Voice<br/>Fish Audio / system voice]
+  UI <-- WebRTC --> Guest[Listener's browser<br/>joins with a code]
+  API <-- media stream --> Tunnel[ngrok] <--> Twilio[Twilio] <--> Phone[Any phone]
+```
+
+### Target
+
+```mermaid
+flowchart LR
+  subgraph Device["Speaker's device: the words stay here until filtered"]
+    Mic[Microphone] --> STT[Speech to text<br/>Wispr Flow]
+    STT --> LLM[Lightweight local LLM<br/>stammer filter]
+    LLM --> Review[Listen, then Send]
+  end
+  Review --> TTS[Voice<br/>Sarvam / Fish / own model]
+  TTS --> Call[Phone or code call]
+  Call --> Other[Other person]
+```
+
+The local model keeps the **filtering** private. Speech to text and voice are
+private only if the services chosen for them run on the device too.
+
+---
+
+## Flow
+
+### 1. Onboarding
+
+1. Choose a language. The whole app then uses only that language.
+2. A three-slide introduction, then say your name.
+3. Read **3 sentences** aloud. You can listen to each first.
+4. Tick the consent box and tap **Create my voice**. The three recordings go to
+   Fish Audio, which returns a private voice. You can skip this and use the AI voice.
+
+### 2. A call, turn by turn
+
+```mermaid
+sequenceDiagram
+  participant S as Speaker
+  participant A as App
+  participant L as Cleanup model
+  participant V as Voice
+  participant O as Other person
+  A->>O: Greeting: a voice assistant is speaking for the caller
+  S->>A: Speaks, with stammer
+  A->>A: Speech to text
+  A->>L: Raw sentence
+  L-->>A: Same words, stammer removed
+  A->>V: Render the line
+  V-->>S: Plays it to the speaker first
+  S->>A: Send (or Replay, or Say again)
+  A->>O: The same audio
+  O-->>S: Replies in their own voice
+```
+
+Example: `I w-w-want to see the the d-d-doctor tomorrow at um 5 pm`
+becomes `I want to see the doctor tomorrow at 5 pm`.
+
+### 3. Two ways to call
+
+- **Call with a code:** the speaker shares a 6-digit code or link. The listener
+  opens it in any browser, sees large captions, hears the voice and can reply.
+- **Call a phone number:** the laptop places a real call through Twilio. The other
+  person just answers their phone.
+
+### Controls during a call
+
+- **AI voice / My voice:** which voice the other person hears.
+- **Live mic:** skip filtering and let your own voice through.
+- **Live / Careful** (Settings): speak faithfully, or confirm and suggest first.
+- **Listen before sending** (Settings): on by default.
+- **Pause length** (Settings): how long to wait, or finish only when you tap.
+
+### If something fails
+
+| Fails | Falls back to |
+|---|---|
+| Groq | Gemini, then built-in rules |
+| Fish Audio | AI voice, with a notice |
+| System voice (not a Mac) | Browser voice, for code calls only |
+
+---
+
+## Run it on a laptop
+
+Needs Node 20+, Google Chrome, and macOS for the AI voice on phone calls.
+
+```bash
+cp .env.example .env       # fill in the keys you have
+
+# terminal 1
+cd server && npm install && npm run build && npm start
+
+# terminal 2
+cd web && npm install && npm run dev
+```
+
+Open **http://localhost:5173**. Use headphones during calls. Restart the server
+after changing `.env`.
+
+| Feature | Needs |
+|---|---|
+| App and code call | Nothing (rule-based cleanup, system or browser voice) |
+| Better stammer filtering | `GROQ_API_KEY` and/or `GEMINI_API_KEY` |
+| My voice | `FISH_API_KEY` with text-to-speech and voice-model write access |
+| Phone calls | Twilio account and number, plus [ngrok](https://ngrok.com) |
+
+### Phone call setup
+
+1. Put `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_NUMBER` in `.env`.
+2. In Twilio, allow your destination country under Voice → Geographic Permissions.
+3. A trial account can call only verified numbers and plays a trial message first.
+4. Install ngrok and run `ngrok config add-authtoken <your-token>`.
+5. In the app, tap **Call a phone number** and include the country code.
+
+---
+
+## Where data goes today
+
+| Data | Goes to |
+|---|---|
+| Your speech | Chrome's speech service (for speech to text) |
+| Recognised text | Groq, or Gemini as backup |
+| Line to be spoken in your voice | Fish Audio |
+| Three onboarding recordings | Stored in your browser and sent to Fish Audio with consent. **Delete** removes both |
+| Call audio | Twilio and ngrok (phone calls), or directly between the two browsers (code calls) |
+| Name, settings, history | Your browser only |
+
+API keys stay on the server and `.env` is not committed. Requests that place
+calls or create and use your voice are accepted only from the laptop itself.
+Check each provider's data terms before using this with real users.
 
 ---
 
 ## Tech
 
-- **Backend:** Node 20 + Express (TypeScript). Serves the built frontend **and**
-  the API on port 3000. Key-guarded routes: `/api/status`, `/api/transcribe`,
-  `/api/clean`, `/api/summarize`, `/api/tts`, `/api/clone`.
-- **Frontend:** React + Vite + Tailwind. Large text (≥20px), high contrast,
-  64px+ buttons, mobile-first.
-- **Storage:** browser `localStorage` (name, language, speech profile, history).
-  No database.
-- **Build:** one multi-stage `Dockerfile` (build web → build server → runtime).
+- **Web:** React, TypeScript, Vite, Tailwind, PeerJS.
+- **Server:** Node, Express, TypeScript, `ws`.
+- **Storage:** `localStorage` and IndexedDB. No database.
 
-### Local development (without Docker)
+## Status and limits
 
-```bash
-# terminal 1
-cd server && npm install && npm run build && npm start
-# terminal 2
-cd web && npm install && npm run dev   # Vite dev server on :5173, proxies /api to :3000
-```
-
----
-
-## Known limits
-
-- Web Speech API quality varies by browser/device; Chrome is best. Recognition
-  needs an internet connection in Chrome (Google's speech service).
-- Free-mode cleanup is rule + profile based; unusual sentences far from the
-  profile get a low-confidence prompt rather than a guess — by design, we never
-  invent words.
-- The call is **simulated on one device** (two panels) — this is a prototype of
-  the speech pipeline, not a real telephony integration.
-- ElevenLabs Instant Voice Clone needs a few seconds of clear audio; a noisy
-  training session produces a weaker clone.
-
----
-
-## Security / submission notes
-
-- No secrets in the repo. `.gitignore` excludes `.env` and `node_modules`.
-- `.env.example` has placeholders only.
-- App starts and shows its main screen with **no keys and no `.env`**.
-- Keys are used server-side only, never sent to the browser.
+- Cleanup was tested with typed stammered sentences, not yet with recordings of
+  people who stammer. If speech to text mishears, cleanup cannot recover it.
+- A cleanup model may remove a repeat you meant. That is why you listen first.
+- My voice was tested with computer-generated speech; it still needs testing with
+  real voices and over a phone line.
+- Phone calls run from a laptop only. There is no login, so do not expose the
+  server publicly.
+- The direct speech-to-speech mode is switched off.
+- The Docker files predate these features and are not maintained.

@@ -34,6 +34,9 @@ export interface Profile {
 export interface AppStatus {
   openai: boolean;
   elevenlabs: boolean;
+  fish?: boolean; // Fish Audio key set: "My voice" available
+  cleaners?: string[]; // e.g. ["groq", "gemini"], in the order tried
+  llm?: boolean; // a language model cleans the text
   mode: "free" | "enhanced";
 }
 

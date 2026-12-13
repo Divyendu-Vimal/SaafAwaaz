@@ -1,58 +1,54 @@
 import { useState } from "react";
 import { useStore } from "../store";
-import { Title, Notice } from "../components/Shared";
+import { Title, Icon, ContactAvatar } from "../components/Shared";
 import { loadHistory, clearHistory } from "../lib/storage";
 
 export function History() {
-  const { setScreen } = useStore();
+  const { contacts, t, cname, lang } = useStore();
   const [items, setItems] = useState(() => loadHistory());
+  const find = (name: string) => contacts.find((c) => c.name === name);
 
   return (
     <div className="space-y-5">
-      <Title hi="Call history" en="Your past calls (saved on this device)" />
+      <Title hi={t("historyTitle")} en={t("historySub")} />
 
       {items.length === 0 ? (
-        <div className="card p-8 text-center space-y-2">
-          <div className="text-5xl">🕑</div>
-          <div className="text-lg font-semibold">Abhi tak koi call nahi</div>
-          <p className="sub">Home se ek call kijiye.</p>
+        <div className="card px-6 py-12 text-center space-y-3">
+          <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-surface2 text-muted">
+            <Icon name="clock" className="h-8 w-8" />
+          </span>
+          <div className="text-xl font-bold">{t("emptyTitle")}</div>
+          <p className="sub">{t("emptySub")}</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <ul className="space-y-3 stagger">
           {items.map((c) => (
-            <div key={c.id} className="card p-4">
-              <div className="flex justify-between items-center gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand/10 text-lg">📞</span>
-                  <div className="text-lg font-bold truncate">{c.contactName}</div>
+            <li key={c.id} className="card p-4">
+              <div className="flex items-center gap-3">
+                <ContactAvatar id={find(c.contactName)?.id || ""} name={c.contactName} size="h-11 w-11" />
+                <div className="min-w-0 flex-1">
+                  <div className="text-lg font-bold truncate">{find(c.contactName) ? cname(find(c.contactName)!) : c.contactName}</div>
+                  <div className="sub">{new Date(c.at).toLocaleString(lang === "en" ? "en-IN" : "hi-IN", { dateStyle: "medium", timeStyle: "short" })}</div>
                 </div>
-                <div className="sub shrink-0">{new Date(c.at).toLocaleString("en-IN")}</div>
+                <span className="chip bg-surface2 text-muted shrink-0">{t("turns", { n: c.turns })}</span>
               </div>
-              <div className="text-base mt-2 leading-relaxed">{c.summary}</div>
-              <div className="mt-2">
-                <span className="chip bg-surface2 text-muted">{c.turns} baar bole</span>
-              </div>
-            </div>
+              <p className="text-base mt-3 leading-relaxed">{c.summary}</p>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
-        <button className="btn-primary" onClick={() => setScreen("home")}>
-          ← Home
+      {items.length > 0 && (
+        <button
+          className="btn-ghost w-full"
+          onClick={() => {
+            clearHistory();
+            setItems([]);
+          }}
+        >
+          {t("clearHistory")}
         </button>
-        {items.length > 0 && (
-          <button
-            className="btn-ghost"
-            onClick={() => {
-              clearHistory();
-              setItems([]);
-            }}
-          >
-            History saaf karein
-          </button>
-        )}
-      </div>
+      )}
     </div>
   );
 }

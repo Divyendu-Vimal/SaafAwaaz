@@ -141,6 +141,8 @@ export interface CleanResult {
 
 // Collapse a stammered token: "d-d-doctor" / "d d doctor" / "dddoctor" -> "doctor".
 function collapseStammer(token: string): string {
+  // Numbers, codes and amounts are never touched: "9000012345" must stay exact.
+  if (/\d|[०-९]/.test(token)) return token;
   // Remove dash-separated single-letter repeats at the start: "c-c-clinic" -> "clinic"
   let t = token.replace(/\b(\w)[- ]+(?=\1)/gi, "");
   t = t.replace(/(\w)\1{2,}/g, "$1$1"); // "cooo" -> "coo" (cap triples)
@@ -149,7 +151,13 @@ function collapseStammer(token: string): string {
   return t.replace(/-/g, "");
 }
 
-export function ruleClean(raw: string, phrases: ProfilePhrase[]): CleanResult {
+// faithful=true (Live mode): only remove stammer artefacts. Never replace the
+// user's words with a trained phrase, and never lower the confidence.
+export function ruleClean(
+  raw: string,
+  phrases: ProfilePhrase[],
+  opts?: { faithful?: boolean }
+): CleanResult {
   // Collapse per-token stammers first ("d-d-doctor" -> "doctor").
   const toks = normalise(raw).split(" ").map(collapseStammer).filter(Boolean);
 
@@ -168,6 +176,11 @@ export function ruleClean(raw: string, phrases: ProfilePhrase[]): CleanResult {
     prev = w;
   }
   let cleaned = kept.join(" ").trim();
+
+  if (opts?.faithful) {
+    const text = cleaned || raw.trim();
+    return { cleaned: text, alternative: "", confidence: text ? 1 : 0.4 };
+  }
 
   // Compare against the user's profile phrases; snap to a very close one.
   let best: { text: string; score: number } | null = null;

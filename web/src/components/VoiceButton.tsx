@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 import type { Lang } from "../lib/types";
+import { MicOrb, Icon } from "./Shared";
+import { tr } from "../lib/i18n";
 import { listen, hasSpeechRecognition, type RecognitionController } from "../lib/speech";
 
 // A big press-to-talk button. Listens with the browser recogniser, shows interim
@@ -31,19 +33,19 @@ export function VoiceButton({
         setListening(false);
         setInterim("");
         if (t.trim()) onResult(t.trim());
-        else setErr("Kuch sunai nahi diya. Dobara boliye.");
+        else setErr(tr(lang, "errNoSpeech"));
       },
       onError: (kind) => {
         setListening(false);
         if (kind === "no-recognition") {
           setShowType(true);
-          setErr("Is browser mein awaaz kaam nahi karti. Chrome mein kholiye.");
+          setErr(tr(lang, "errNoRecog"));
         } else if (kind === "not-allowed" || kind === "service-not-allowed") {
-          setErr("Mic ki anumati dijiye (browser ke address bar mein 🔒 → Microphone → Allow).");
+          setErr(tr(lang, "errMic"));
         } else if (kind === "no-speech") {
-          setErr("Kuch sunai nahi diya. Dobara boliye.");
+          setErr(tr(lang, "errNoSpeech"));
         } else {
-          setErr("Dobara koshish kijiye.");
+          setErr(tr(lang, "errRetry"));
         }
       },
     });
@@ -54,38 +56,37 @@ export function VoiceButton({
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {!showType && (
-        <button
-          className={`btn-primary w-full text-xl ${listening ? "mic-live" : ""}`}
-          onClick={listening ? stop : start}
-        >
-          {listening ? (
-            <>
-              <span className="h-3 w-3 rounded-full bg-white live-dot" />
-              Sun raha hoon… (rukne ke liye dabaayein)
-            </>
-          ) : (
-            <>🎤 {label}</>
-          )}
-        </button>
+        <div className="flex flex-col items-center gap-3">
+          <MicOrb
+            live={listening}
+            onClick={listening ? stop : start}
+            label={listening ? "Stop listening" : label}
+            size="h-24 w-24"
+          />
+          <p className={`text-base font-semibold ${listening ? "text-accentText" : "text-ink"}`}>
+            {listening ? tr(lang, "tapStop") : label}
+          </p>
+        </div>
       )}
 
       {interim && (
-        <p className="rounded-2xl bg-brand/10 border border-brand/20 px-4 py-3 text-lg text-brandText italic">
-          “{interim}”
-        </p>
+        <p className="rounded-2xl bg-surface2 px-4 py-3 text-lg text-ink italic text-center">“{interim}”</p>
       )}
       {err && (
-        <p className="rounded-2xl bg-bad/10 border border-bad/30 px-4 py-3 text-base text-badText">{err}</p>
+        <p className="rounded-2xl bg-bad/10 border border-bad/30 px-4 py-3 text-base text-ink">{err}</p>
       )}
 
-      <button
-        className="sub underline underline-offset-2 hover:text-brandText transition"
-        onClick={() => setShowType((v) => !v)}
-      >
-        {showType ? "⬅ Awaaz se boliye / Use voice" : "⌨️ Type karein / Type instead"}
-      </button>
+      <div className="flex justify-center">
+        <button
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-muted transition hover:text-brandText focus:outline-none focus-visible:ring-4 focus-visible:ring-brand/30"
+          onClick={() => setShowType((v) => !v)}
+        >
+          <Icon name={showType ? "mic" : "keyboard"} className="h-5 w-5" />
+          {showType ? tr(lang, "useVoice") : tr(lang, "typeInstead")}
+        </button>
+      </div>
 
       {showType && (
         <form
@@ -99,14 +100,14 @@ export function VoiceButton({
           }}
         >
           <input
-            className="input flex-1"
+            className="input flex-1 min-w-0"
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
-            placeholder="Yahan likhein…"
+            placeholder={tr(lang, "typeHere")}
             autoFocus
           />
           <button className="btn-primary" type="submit">
-            Theek
+            {tr(lang, "ok")}
           </button>
         </form>
       )}

@@ -83,3 +83,59 @@ export function record(stream: MediaStream): Recorder {
 export function stopStream(stream: MediaStream): void {
   stream.getTracks().forEach((t) => t.stop());
 }
+
+// ---- Streaming PCM16 playback (used by Direct voice, 24 kHz mono) ----
+export class PcmPlayer {
+  private ctx: AudioContext | null = null;
+  private next = 0;
+  private sources = new Set<AudioBufferSourceNode>();
+
+  constructor(private rate = 24000) {}
+
+  private ensure(): AudioContext {
+    if (!this.ctx) {
+      const AudioCtx = (window.AudioContext || (window as any).webkitAudioContext) as typeof AudioContext;
+      this.ctx = new AudioCtx();
+    }
+    if (this.ctx.state === "suspended") void this.ctx.resume();
+    return this.ctx;
+  }
+
+  play(pcm: Int16Array, rate = this.rate): void {
+    const ctx = this.ensure();
+    const buf = ctx.createBuffer(1, pcm.length, rate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    const t = Math.max(ctx.currentTime + 0.03, this.next);
+    src.start(t);
+    this.next = t + buf.duration;
+    this.sources.add(src);
+    src.onended = () => this.sources.delete(src);
+  }
+
+  // Drop everything queued (the speaker started talking again).
+  flush(): void {
+    this.sources.forEach((s) => {
+      try {
+        s.stop();
+      } catch {
+        /* ignore */
+      }
+    });
+    this.sources.clear();
+    this.next = 0;
+  }
+
+  close(): void {
+    this.flush();
+    try {
+      void this.ctx?.close();
+    } catch {
+      /* ignore */
+    }
+    this.ctx = null;
+  }
+}
