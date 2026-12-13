@@ -21,7 +21,7 @@ Theme: everyday access for all. Languages: **Hindi, English, Hinglish**.
 | Text to speech | Fish Audio (your voice) or the Mac's system voice (AI voice) | Sarvam AI, Fish Audio or **our own trained model** |
 | Calling | 6-digit code call, or a real phone call through Twilio from a laptop | Hosted service with user accounts |
 
-Wispr Flow, the on-device model and our own voice model are **not built yet**.
+Wispr Flow - API keys, the on-device model -  Qwen 2.5 / Qwen 3 (0.5B–1.5B), Gemma 3 (1B), Llama 3.2 (1B) and our own voice model should be used on prod for ideal results on production
 
 ---
 
