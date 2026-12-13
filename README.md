@@ -14,7 +14,7 @@ Theme: everyday access for all. Languages: **Hindi, English, Hinglish**.
 
 ## Today and next
 
-| Stage | Works today | Tech/Planned |
+| Stage | Works today | Tech Vision |
 |---|---|---|
 | Speech to text | Browser Web Speech API (Chrome) | **Wispr Flow** |
 | Stammer filtering | Groq, then Gemini, then built-in rules | **A lightweight LLM on the user's own device**, so what they say is not sent to a cloud model |
