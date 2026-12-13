@@ -22,7 +22,7 @@ export interface CaptureHandle {
 
 export function startCapture(
   lang: Lang,
-  opts: { onInterim?: (t: string) => void; record?: boolean }
+  opts: { onInterim?: (t: string) => void; record?: boolean; silenceMs?: number }
 ): CaptureHandle {
   let meter: MicMeter | null = null;
   let recorder: Recorder | null = null;
@@ -59,15 +59,15 @@ export function startCapture(
       // No mic for meter/record — recogniser may still prompt for permission.
     }
 
-    rec = listen(lang, {
-      onInterim: opts.onInterim,
-      onFinal: (t, conf) => finish(t, undefined, conf),
-      onError: (kind) => {
-        // If we recorded audio, hand it back so Enhanced transcribe can try.
-        if (recorder) finish("", kind);
-        else finish("", kind);
+    rec = listen(
+      lang,
+      {
+        onInterim: opts.onInterim,
+        onFinal: (t, conf) => finish(t, undefined, conf),
+        onError: (kind) => finish("", kind),
       },
-    });
+      { silenceMs: opts.silenceMs }
+    );
     if (!rec && !recorder) {
       // Nothing available at all.
       finish("", "no-recognition");

@@ -1,9 +1,12 @@
 import express from "express";
 import path from "path";
 import { statusRouter } from "./routes/status";
-import { openaiRouter } from "./routes/openai";
+import { voiceRouter } from "./routes/voice";
+import { cleanRouter } from "./routes/clean";
+import { providers } from "./llm";
 import { elevenLabsRouter } from "./routes/elevenlabs";
-import { hasOpenAI, hasElevenLabs } from "./keys";
+import { hasElevenLabs } from "./keys";
+import { attachPhone } from "./phone";
 
 const app = express();
 const PORT = parseInt(process.env.PORT || "3000", 10);
@@ -12,7 +15,8 @@ app.use(express.json({ limit: "2mb" }));
 
 // ---- API ----
 app.use("/api", statusRouter);
-app.use("/api", openaiRouter);
+app.use("/api", voiceRouter);
+app.use("/api", cleanRouter);
 app.use("/api", elevenLabsRouter);
 
 // Simple health check.
@@ -36,8 +40,9 @@ app.get(/^\/(?!api\/).*/, (_req, res) => {
   });
 });
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`Saaf Awaaz listening on http://localhost:${PORT}`);
-  console.log(`  OpenAI key:     ${hasOpenAI() ? "set (Enhanced)" : "not set (Free mode)"}`);
+  console.log(`  Cleanup model:  ${providers().map((p) => p.name).join(" then ") || "none (built-in rules)"}`);
   console.log(`  ElevenLabs key: ${hasElevenLabs() ? "set" : "not set"}`);
 });
+attachPhone(server);

@@ -4,6 +4,9 @@ export default {
   darkMode: "class",
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['"Hind"', '"Noto Sans Devanagari"', "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+      },
       fontSize: {
         // Accessibility: nothing smaller than 20px body text.
         xs: ["16px", "1.5"],
@@ -27,13 +30,14 @@ export default {
         warnText: "rgb(var(--warn-text) / <alpha-value>)",
         badText: "rgb(var(--bad-text) / <alpha-value>)",
         // Fixed brand hues (used for fills, gradients, rings on both themes).
-        brand: "#4f46e5",
-        brandDark: "#4338ca",
-        brand2: "#2563eb",
-        accent: "#0d9488",
-        good: "#059669",
-        warn: "#d97706",
-        bad: "#dc2626",
+        paper: "rgb(var(--paper) / <alpha-value>)",
+        brand: "#0e6b5c",
+        brandDark: "#0a5246",
+        brand2: "#13917d",
+        accent: "#e8761e",
+        good: "#1e8e4e",
+        warn: "#b7791f",
+        bad: "#c0392b",
       },
       minHeight: {
         touch: "64px",
@@ -44,10 +48,12 @@ export default {
         "4xl": "2.2rem",
       },
       boxShadow: {
-        soft: "0 1px 2px rgba(15,23,42,0.04), 0 4px 16px rgba(15,23,42,0.06)",
-        card: "0 2px 6px rgba(15,23,42,0.05), 0 12px 32px rgba(15,23,42,0.08)",
-        glow: "0 10px 40px rgba(79,70,229,0.35)",
-        btn: "0 6px 18px rgba(79,70,229,0.28)",
+        soft: "0 1px 2px rgba(40,30,10,0.05), 0 3px 10px rgba(40,30,10,0.05)",
+        card: "0 1px 2px rgba(40,30,10,0.05), 0 8px 24px rgba(40,30,10,0.07)",
+        glow: "0 12px 36px rgba(14,107,92,0.30)",
+        btn: "0 4px 14px rgba(14,107,92,0.28)",
+        orb: "0 14px 40px rgba(14,107,92,0.38), inset 0 2px 0 rgba(255,255,255,0.18)",
+        orbLive: "0 14px 44px rgba(232,118,30,0.45), inset 0 2px 0 rgba(255,255,255,0.2)",
       },
       keyframes: {
         fadeInUp: {
@@ -59,6 +65,31 @@ export default {
           "60%": { transform: "scale(1.03)" },
           "100%": { transform: "scale(1)", opacity: "1" },
         },
+        slideInRight: {
+          "0%": { opacity: "0", transform: "translateX(36px)" },
+          "100%": { opacity: "1", transform: "translateX(0)" },
+        },
+        slideInLeft: {
+          "0%": { opacity: "0", transform: "translateX(-36px)" },
+          "100%": { opacity: "1", transform: "translateX(0)" },
+        },
+        fadeIn: { "0%": { opacity: "0" }, "100%": { opacity: "1" } },
+        breathe: {
+          "0%,100%": { transform: "scale(1)", boxShadow: "0 14px 40px rgba(14,107,92,0.34)" },
+          "50%": { transform: "scale(1.045)", boxShadow: "0 18px 52px rgba(14,107,92,0.5)" },
+        },
+        wave: {
+          "0%,100%": { transform: "scaleY(0.45)" },
+          "50%": { transform: "scaleY(1)" },
+        },
+        drift: {
+          "0%,100%": { transform: "translate(0,0)" },
+          "50%": { transform: "translate(14px,-18px)" },
+        },
+        ripple: {
+          "0%": { transform: "scale(1)", opacity: "0.45" },
+          "100%": { transform: "scale(1.9)", opacity: "0" },
+        },
         floaty: {
           "0%,100%": { transform: "translateY(0)" },
           "50%": { transform: "translateY(-6px)" },
@@ -68,6 +99,13 @@ export default {
         fadeInUp: "fadeInUp 0.45s cubic-bezier(0.22,1,0.36,1) both",
         pop: "pop 0.4s cubic-bezier(0.22,1,0.36,1) both",
         floaty: "floaty 4s ease-in-out infinite",
+        slideInRight: "slideInRight 0.45s cubic-bezier(0.22,1,0.36,1) both",
+        slideInLeft: "slideInLeft 0.45s cubic-bezier(0.22,1,0.36,1) both",
+        fadeIn: "fadeIn 0.6s ease both",
+        breathe: "breathe 3.2s ease-in-out infinite",
+        wave: "wave 1.3s ease-in-out infinite",
+        drift: "drift 9s ease-in-out infinite",
+        ripple: "ripple 1.8s cubic-bezier(0.2,0.6,0.3,1) infinite",
       },
     },
   },

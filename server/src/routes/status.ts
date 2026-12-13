@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { hasOpenAI, hasElevenLabs } from "../keys";
+import { hasElevenLabs, hasFish } from "../keys";
+import { providers } from "../llm";
 
 export const statusRouter = Router();
 
@@ -7,13 +8,15 @@ export const statusRouter = Router();
 // Tells the UI which keys are set so it can show "Free mode" / "Enhanced mode".
 // Returns booleans only — never the key values themselves.
 statusRouter.get("/status", (_req, res) => {
-  const openai = hasOpenAI();
+  const cleaners = providers().map((p) => p.name);
+  const llm = cleaners.length > 0;
   const elevenlabs = hasElevenLabs();
   res.json({
-    openai,
+    openai: false, // OpenAI is no longer used
     elevenlabs,
-    // "enhanced" needs at least OpenAI (transcribe + cleanup). ElevenLabs only
-    // adds the cloned voice; without it Enhanced mode still cleans speech.
-    mode: openai ? "enhanced" : "free",
+    fish: hasFish(),
+    llm,
+    cleaners,
+    mode: llm ? "enhanced" : "free",
   });
 });

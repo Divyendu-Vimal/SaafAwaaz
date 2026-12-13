@@ -12,6 +12,7 @@ export interface TurnInput {
   profile: Profile;
   status: AppStatus;
   recogniserConfidence?: number; // browser recogniser's own 0..1 confidence
+  faithful?: boolean; // Live mode: remove stammer only, never rewrite
 }
 
 export interface TurnOutput extends CleanResult {
@@ -42,23 +43,23 @@ export async function cleanTurn(input: TurnInput): Promise<TurnOutput> {
   // 2) Cleanup: Enhanced LLM, else rule-based.
   let result: CleanResult;
   let usedEnhancedClean = false;
-  if (status.openai && transcript.trim()) {
-    const r = await enhancedClean(transcript, profile.phrases, lang);
+  if ((status.llm || status.openai) && transcript.trim()) {
+    const r = await enhancedClean(transcript, profile.phrases, lang, !!input.faithful);
     if (r) {
       result = r;
       usedEnhancedClean = true;
     } else {
-      result = ruleClean(transcript, profile.phrases);
+      result = ruleClean(transcript, profile.phrases, { faithful: input.faithful });
       fellBack = true;
     }
   } else {
-    result = ruleClean(transcript, profile.phrases);
+    result = ruleClean(transcript, profile.phrases, { faithful: input.faithful });
   }
 
   // When we relied on rule-based cleanup, fold in the browser recogniser's own
   // confidence (Chrome provides it): a shaky recognition should not be trusted
   // just because the text was non-empty.
-  if (!usedEnhancedClean && typeof input.recogniserConfidence === "number" && input.recogniserConfidence > 0) {
+  if (!input.faithful && !usedEnhancedClean && typeof input.recogniserConfidence === "number" && input.recogniserConfidence > 0) {
     result = { ...result, confidence: Math.min(result.confidence, input.recogniserConfidence) };
   }
 

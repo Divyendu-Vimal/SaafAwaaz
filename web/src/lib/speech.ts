@@ -39,7 +39,11 @@ export interface RecognitionCallbacks {
 // Listens until 1.5s of silence after speech begins (does not cut off stammers
 // or pauses before the person has started). Returns a controller or null if
 // recognition is unavailable.
-export function listen(lang: Lang, cb: RecognitionCallbacks): RecognitionController | null {
+export function listen(
+  lang: Lang,
+  cb: RecognitionCallbacks,
+  opts?: { silenceMs?: number }
+): RecognitionController | null {
   const SR = getSpeechRecognition();
   if (!SR) {
     cb.onError("no-recognition");
@@ -59,7 +63,8 @@ export function listen(lang: Lang, cb: RecognitionCallbacks): RecognitionControl
   let started = false;
   let done = false;
 
-  const SILENCE_MS = 1500;
+  // Infinity = never auto-stop; the user ends the turn with "Send now".
+  const SILENCE_MS = opts?.silenceMs ?? 1500;
 
   function clearSilence() {
     if (silenceTimer) clearTimeout(silenceTimer);
@@ -68,6 +73,7 @@ export function listen(lang: Lang, cb: RecognitionCallbacks): RecognitionControl
 
   function armSilence() {
     clearSilence();
+    if (!isFinite(SILENCE_MS)) return;
     silenceTimer = setTimeout(() => {
       try {
         rec.stop();
@@ -176,8 +182,14 @@ export function speak(text: string, lang: Lang): Promise<void> {
       u.lang = bcp47(lang);
       u.rate = 0.95;
       u.pitch = 1;
-      u.onend = () => resolve();
-      u.onerror = () => resolve();
+      // Chrome's engine can wedge and never fire onend: don't let the call hang.
+      const guard = setTimeout(resolve, Math.max(4000, text.length * 110));
+      const done = () => {
+        clearTimeout(guard);
+        resolve();
+      };
+      u.onend = done;
+      u.onerror = done;
       window.speechSynthesis.speak(u);
     } catch {
       resolve();

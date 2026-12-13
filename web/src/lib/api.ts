@@ -11,7 +11,7 @@ export async function fetchStatus(): Promise<AppStatus> {
     return (await r.json()) as AppStatus;
   } catch {
     // No backend reachable -> assume Free mode.
-    return { openai: false, elevenlabs: false, mode: "free" };
+    return { openai: false, elevenlabs: false, fish: false, llm: false, mode: "free" };
   }
 }
 
@@ -34,13 +34,14 @@ export async function enhancedTranscribe(audio: Blob, lang: string): Promise<str
 export async function enhancedClean(
   transcript: string,
   phrases: ProfilePhrase[],
-  lang: string
+  lang: string,
+  faithful = false
 ): Promise<CleanResult | null> {
   try {
     const r = await fetch("/api/clean", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ transcript, phrases: phrases.map((p) => p.text), lang }),
+      body: JSON.stringify({ transcript, phrases: phrases.map((p) => p.text), lang, faithful }),
     });
     if (!r.ok) return null;
     const data = (await r.json()) as CleanResult;
